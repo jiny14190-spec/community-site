@@ -87,7 +87,7 @@ let user=null,profile=null,posts=[],comments=[],likes=new Set(),bookmarks=new Se
 const NAV=[["home","⌂ 首页"],["discover","◎ 发现"],["compose","＋ 发帖"],["messages","✉ 私信"],["notifications","🔔 通知"],["profile","◉ 我的"],["admin","⚙ 管理"]];
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)}
 function needLogin(){if(user)return false;toast("请先登录");$("authCard").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});return true}
-function isAdmin(){return profile?.role==="admin"||user?.email==="jiny14190@gmail.com"}
+function isAdmin(){return !!user&&(profile?.role==="admin"||user.email==="jiny14190@gmail.com")}
 function nameOf(email){const p=profiles.find(x=>x.email===email);return p?.nickname||email?.split("@")[0]||"用户"}
 function avatarOf(email){return profiles.find(x=>x.email===email)?.avatar||"🙂"}
 function parsePost(p){let title=p.title||"",body=p.content||"",bd=p.board||"综合",tags=p.tags||[],media=p.media_url||"",type=p.media_type||"";
@@ -112,7 +112,7 @@ q(sb.from("messages").select("*").or(`sender_email.eq.${user.email},receiver_ema
 q(sb.from("reports").select("*").order("created_at",{ascending:false}).limit(100)),
 q(sb.from("drafts").select("*").eq("user_id",user.id).order("updated_at",{ascending:false}))]);
 likes=new Set(lk.map(x=>x.post_id));bookmarks=new Set(bk.map(x=>x.post_id));follows=new Set(fl.map(x=>x.following_email));notifications=nt;messages=ms;reports=rp;drafts=dr;
-profiles=await q(sb.from("profiles").select("*").limit(200),profiles);}
+profiles=await q(sb.from("profiles").select("*").limit(200),profiles);}else{profile=null;likes=new Set();bookmarks=new Set();follows=new Set();notifications=[];messages=[];reports=[];drafts=[]}
 renderAll();
 }
 async function ensureProfile(){let p=profiles.find(x=>x.id===user.id);
@@ -121,7 +121,7 @@ const{data}=await sb.from("profiles").upsert({id:user.id,email:user.email,nickna
 profile=p||null}
 function renderNav(){const unread=notifications.filter(n=>!n.is_read).length;
 const html=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" data-act="go" data-view="${v}">${t}${v==="notifications"&&unread?" ("+unread+")":""}</button>`).join("");
-$("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.slice(0,6).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
+$("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
 document.querySelectorAll("[data-page]").forEach(s=>s.classList.toggle("hidden",s.dataset.page!==view));
 $("authCard").classList.toggle("hidden",!!user);
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
@@ -156,7 +156,7 @@ $("boardGrid").innerHTML=BOARDS.map(b=>`<div class="card" style="margin:0"><h3>$
 const ann=announcements.map(a=>`<div class="ann"><b>[${esc(a.type)}] ${esc(a.title)}</b><p class="muted">${esc(a.body)}</p></div>`).join("")||'<p class="muted">暂无公告</p>';
 $("annList").innerHTML=ann;$("sideAnn").innerHTML=ann;}
 function renderDrafts(){$("draftList").innerHTML=drafts.length?drafts.map(d=>`<div class="comment"><b>${esc(d.title||"无标题草稿")}</b> <span class="muted">${new Date(d.updated_at).toLocaleString("zh-CN")}</span><div class="row"><button class="ghost small" data-act="loadDraft" data-id="${d.id}">载入</button><button class="ghost small" data-act="deleteDraft" data-id="${d.id}">删除</button></div></div>`).join(""):'<p class="muted">暂无草稿</p>'}
-function renderMessages(){const emails=[...new Set([...profiles.map(p=>p.email),...posts.map(p=>p.author_email),...messages.flatMap(m=>[m.sender_email,m.receiver_email])].filter(e=>e&&e!==user?.email))];
+function renderMessages(){const emails=[...new Set(["jiny14190@gmail.com",...profiles.map(p=>p.email),...posts.map(p=>p.author_email),...messages.flatMap(m=>[m.sender_email,m.receiver_email])].filter(e=>e&&e!==user?.email))];
 if(!chatWith&&emails.length)chatWith=emails[0];
 $("contactList").innerHTML=emails.length?emails.map(e=>`<div class="contact ${e===chatWith?"active":""}" data-act="chat" data-email="${esc(e)}"><span class="avatar">${esc(avatarOf(e))}</span> <b>${esc(nameOf(e))}</b><div class="muted">${esc(e)}</div></div>`).join(""):'<p class="muted">暂无联系人，登录后从帖子作者处私信。</p>';
 const list=messages.filter(m=>(m.sender_email===user?.email&&m.receiver_email===chatWith)||(m.sender_email===chatWith&&m.receiver_email===user?.email));
@@ -169,6 +169,7 @@ const followers=profiles.length?0:0,myLikes=mine.reduce((a,p)=>a+(p.likes||0),0)
 $("profileHead").innerHTML=`<div class="meta"><span class="avatar" style="width:64px;height:64px;font-size:32px">${esc(profile?.avatar||"🙂")}</span><div><h2 style="margin:0">${esc(nameOf(user.email))}</h2><div class="muted">${esc(user.email)} · ${esc(profile?.role||"user")}</div><div>${esc(profile?.bio||"还没有简介")}</div></div></div>
 <p><b>${mine.length}</b> 帖子 · <b>${myLikes}</b> 获赞 · <b>${follows.size}</b> 关注 · <b>${saved.length}</b> 收藏</p>`;
 const badges=[];if(mine.length>=1)badges.push("🌱 新成员");if(mine.length>=5)badges.push("✍️ 创作者");if(myLikes>=10)badges.push("🔥 人气作者");if(myComments>=5)badges.push("💬 活跃讨论者");if(saved.length>=3)badges.push("🔖 收藏家");if(isAdmin())badges.push("🛡 管理员");
+if(isAdmin())$("profileHead").innerHTML+='<p><button class="primary" data-act="go" data-view="admin">⚙ 进入管理后台</button></p>';
 $("badgeBox").innerHTML="<h3>徽章</h3>"+(badges.map(b=>`<span class="badge">${b}</span>`).join("")||'<span class="muted">发帖后解锁徽章</span>');
 $("myPosts").innerHTML=mine.length?mine.map(p=>postCard(p)).join(""):'<p class="muted">还没有帖子</p>';
 $("myBookmarks").innerHTML=saved.length?saved.map(p=>postCard(p)).join(""):'<p class="muted">还没有收藏</p>'}
@@ -231,7 +232,7 @@ const{error}=await sb.from("messages").insert({sender_email:user.email,receiver_
 await notify(chatWith,"message","收到一条私信",content);$("chatInput").value="";loadAll()}
 else if(act==="readAll"){await sb.from("notifications").update({is_read:true}).eq("user_email",user.email);loadAll()}
 else if(act==="report"){if(needLogin())return;const reason=prompt("举报原因","垃圾广告");if(!reason)return;const{error}=await sb.from("reports").insert({post_id:id,reporter_email:user.email,reason});toast(error?error.message:"举报已提交，管理员会处理")}
-else if(act==="deletePost"){if(!confirm("确定删除这篇帖子？"))return;await sb.from("posts").delete().eq("id",id);toast("已删除");loadAll()}
+else if(act==="deletePost"){if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="再点一次确认删除";toast("再点一次确认删除");return}const{error}=await sb.from("posts").delete().eq("id",id);toast(error?error.message:"已删除");loadAll()}
 else if(act==="saveProfile"){if(needLogin())return;const{error}=await sb.from("profiles").upsert({id:user.id,email:user.email,nickname:$("nick").value.trim()||nameOf(user.email),bio:$("bio").value.trim(),avatar:$("avatarEmoji").value.trim()||"🙂",role:profile?.role||(user.email==="jiny14190@gmail.com"?"admin":"user")});toast(error?error.message:"资料已保存");loadAll()}
 else if(act==="addAnn"){if(!isAdmin())return toast("仅管理员可发布");const{error}=await sb.from("announcements").insert({title:$("annTitle").value.trim(),body:$("annBody").value.trim(),type:$("annType").value});toast(error?error.message:"已发布");loadAll()}
 else if(act==="deleteAnn"){await sb.from("announcements").delete().eq("id",id);loadAll()}
