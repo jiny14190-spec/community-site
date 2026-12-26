@@ -407,7 +407,7 @@ else if(act==="deleteDraft"){await sb.from("drafts").delete().eq("id",id);loadAl
 else if(act==="publish"){if(needLogin())return;const title=$("postTitle").value.trim(),body=$("postBody").value.trim();if(!title||!body)return toast("标题和正文都要填");if(!checkText(title+body))return;
 el.disabled=true;const media=await uploadMedia();const tags=$("postTags").value.split(/[,，]/).map(s=>s.trim().replace(/^#/,"")).filter(Boolean).slice(0,6);
 const payload={content:body,title,board:$("postBoard").value,tags,media_url:media.url,media_type:media.type,author_email:user.email,author_id:user.id,status:"published"};
-let{error}=await sb.from("posts").insert(payload);
+let{error}=await Promise.race([sb.from("posts").insert(payload),new Promise(r=>setTimeout(()=>r({error:{message:"网络超时，请重试"}}),15000))]);
 if(error){const fallback={content:JSON.stringify({v:2,title,body,board:payload.board,tags,media:media.url,type:media.type}),author_email:user.email};({error}=await sb.from("posts").insert(fallback))}
 el.disabled=false;if(error)return toast("发布失败："+error.message);
 $("postTitle").value=$("postBody").value=$("postTags").value=$("mediaUrl").value="";$("mediaFile").value="";view="home";toast("发布成功");loadAll()}
