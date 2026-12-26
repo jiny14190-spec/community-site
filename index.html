@@ -655,7 +655,7 @@ async function harborMatch(){harborOnline();
  let data;try{data=await apiFetch("rpc/match_me","POST",{})}catch(e){return toast("匹配失败："+e.message)}
  if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
   $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";
-  bubble("你好，一起看海吧 🌊",false);startHarborPoll();}
+  startHarborPoll();}
  else{$("harborStatus").textContent="等待另一位旅人加入…（保持页面打开）";startHarborPoll();}
 }
 function startHarborPoll(){
@@ -664,9 +664,9 @@ function startHarborPoll(){
   if(!user)return;
   if(!harborRoom){let data;try{const rows=await apiFetch("match_queue?select=*&email=eq."+encodeURIComponent(user.email));data=rows&&rows[0]}catch(e){}
    if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
-    $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";bubble("你好，一起看海吧 🌊",false);}return;}
+    $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";}return;}
   let data;try{data=await apiFetch("match_chat?select=*&room=eq."+harborRoom+"&created_at=gt."+new Date(harborLastId).toISOString()+"&order=id")}catch(e){data=[]}
-  (data||[]).forEach(m=>{harborLastId=Math.max(harborLastId,m.id);
+  (data||[]).forEach(m=>{harborLastId=Math.max(harborLastId,new Date(m.created_at).getTime());
    if(m.sender!==user.email){bubble(m.content,false);shiftMood();}});
  },2000);
 }
