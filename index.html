@@ -195,6 +195,10 @@ button,.chip,.navbtn,.bottomnav{border-radius:999px!important}
 .card{animation:none!important}
 #authCard{opacity:1!important;transform:none!important;transition:none!important}
 .reveal{transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+
+#sideNav{position:sticky;top:92px;counter-reset:navidx}
+#sideNav .navbtn{counter-increment:navidx}
+#sideNav .navbtn::before{content:counter(navidx,decimal-leading-zero);font-family:ui-monospace,monospace;font-size:10px;color:#ff4d00;margin-right:9px;letter-spacing:.08em}
 </style></head><body>
 <header><div class="bar"><div class="logo">LOOP<span>.</span></div><div class="search"><input id="globalSearch" placeholder="搜索帖子、标签、用户…"></div><div style="flex:1"></div><span id="userBox" class="muted"></span><button class="primary" data-act="go" data-view="compose">＋ 发帖</button></div></header>
 <div class="layout">
