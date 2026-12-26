@@ -216,13 +216,21 @@ section[data-page]{animation:pageIn .35s ease both}
 <nav id="sideNav"></nav>
 <main>
 <div id="authCard" class="card hidden">
-<h2>登录 / 注册</h2><p class="muted">① 填邮箱发验证码 → ② 输入验证码 → ③ 设置密码完成。</p>
-<input id="email" type="email" placeholder="邮箱">
-<div class="row"><button class="primary" data-act="sendCode" id="sendCodeBtn">发验证码</button><input id="code" inputmode="numeric" placeholder="验证码"></div>
-<button class="primary" data-act="codeLogin" style="width:100%">验证并继续</button>
-<div id="setPwBox" class="hidden"><input id="newPassword" type="password" placeholder="设置密码（至少6位）"><button class="primary" data-act="setPassword" style="width:100%">设置密码，完成注册</button></div>
+<h2>登录 / 注册</h2>
+<div id="authStep1"><p class="muted">输入邮箱，我们发验证码给你。</p>
+<input id="email" type="email" autocomplete="email" placeholder="邮箱">
+<button class="primary" data-act="sendCode" style="width:100%">发送验证码</button>
 <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">已有密码？密码登录</summary>
-<input id="password" type="password" placeholder="密码"><button data-act="signin" style="width:100%">密码登录</button></details>
+<input id="password" type="password" autocomplete="current-password" placeholder="密码"><button data-act="signin" style="width:100%">密码登录</button></details></div>
+<div id="authStep2" class="hidden"><p class="muted">验证码已发到 <b id="authEmailShow"></b></p>
+<input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="输入验证码">
+<button class="primary" data-act="codeLogin" style="width:100%">验证</button>
+<div class="row"><button class="ghost" data-act="authBack">换邮箱</button><button class="ghost" data-act="sendCode">重新发送</button></div></div>
+<div id="authStep3" class="hidden"><p class="muted">验证成功。设置密码，下次可直接密码登录。</p>
+<input id="newPassword" type="password" autocomplete="new-password" placeholder="设置密码（至少6位）">
+<button class="primary" data-act="setPassword" style="width:100%">完成注册</button>
+<button class="ghost" data-act="skipPassword" style="width:100%">先跳过，直接进入</button></div>
+<p id="authMsg" class="muted" style="min-height:20px"></p>
 </div>
 
 <section data-page="home">
@@ -282,7 +290,7 @@ function parsePost(p){let title=p.title||"",body=p.content||"",bd=p.board||"综�
 try{const j=JSON.parse(p.content);if(j&&j.v===2){title=j.title||title;body=j.body||"";bd=j.board||bd;tags=j.tags||tags;media=j.media||media;type=j.type||type}}catch(e){}
 return{...p,title:title||body.slice(0,28)||"无标题",body,board:bd,tags:Array.isArray(tags)?tags:[],media,type}}
 async function q(promise,fallback=[]){const{data,error}=await promise;if(error){console.warn(error.message);return fallback}return data||fallback}
-async function loadAll(){
+async function loadAll(){try{renderNav()}catch(e){}
 const{data}=await sb.auth.getSession();user=data.session?.user||null;
 [posts,comments,profiles,announcements]=await Promise.all([
 q(sb.from("posts").select("*").order("created_at",{ascending:false}).limit(100)),
@@ -311,7 +319,7 @@ function renderNav(){const unread=notifications.filter(n=>!n.is_read).length;
 const html=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" data-act="go" data-view="${v}">${t}${v==="notifications"&&unread?" ("+unread+")":""}</button>`).join("");
 $("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
 document.querySelectorAll("[data-page]").forEach(s=>s.classList.toggle("hidden",s.dataset.page!==view));
-$("authCard").classList.toggle("hidden",!!user&&$("setPwBox").classList.contains("hidden"));
+$("authCard").classList.toggle("hidden",!!user&&$("authStep3").classList.contains("hidden"));
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
 function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
 const media=p.media?(p.type==="video"||/\.(mp4|webm)(\?|$)/i.test(p.media)?`<video class="media" controls src="${esc(p.media)}"></video>`:`<img class="media" src="${esc(p.media)}" alt="">`):"";
@@ -387,9 +395,11 @@ else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedS
 else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
 const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
 toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
-else if(act==="setPassword"){const pw=$("newPassword").value;if(pw.length<6)return toast("密码至少6位");el.disabled=true;el.textContent="设置中…";try{const r=await Promise.race([sb.auth.updateUser({password:pw}),new Promise(res=>setTimeout(()=>res({error:{message:"超时，已登录可直接使用"}}),8000))]);toast(r.error?"提示："+r.error.message:"注册完成");setTimeout(()=>location.reload(),700)}catch(err){toast("已登录，刷新中");setTimeout(()=>location.reload(),700)}}
-else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送");if(!error){let n=60;const b=$("sendCodeBtn");b.disabled=true;const t=setInterval(()=>{b.textContent=n+"秒后重发";if(--n<0){clearInterval(t);b.disabled=false;b.textContent="发验证码"}},1000)}}
-else if(act==="codeLogin"){const{error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.trim(),type:"email"});toast(error?"验证失败："+error.message:"验证成功，设置密码完成注册");if(!error){$("setPwBox").classList.remove("hidden");loadAll()}}
+else if(act==="authBack"){$("authStep2").classList.add("hidden");$("authStep1").classList.remove("hidden")}
+else if(act==="skipPassword"){location.reload()}
+else if(act==="setPassword"){const pw=$("newPassword").value;if(pw.length<6){$("authMsg").textContent="密码至少6位";return}el.disabled=true;el.textContent="设置中…";const{error}=await sb.auth.updateUser({password:pw});if(error){$("authMsg").textContent="设置失败："+error.message+"（可先跳过）";el.disabled=false;el.textContent="完成注册"}else location.reload()}
+else if(act==="sendCode"){const email=$("email").value.trim();if(!email.includes("@")){$("authMsg").textContent="邮箱格式不对";return}el.disabled=true;const old=el.textContent;el.textContent="发送中…";const{error}=await sb.auth.signInWithOtp({email});el.disabled=false;el.textContent=old;if(error){$("authMsg").textContent="发送失败："+error.message;return}$("authEmailShow").textContent=email;$("authStep1").classList.add("hidden");$("authStep2").classList.remove("hidden");$("authMsg").textContent="验证码已发送，查收邮箱";$("code").focus()}
+else if(act==="codeLogin"){const email=$("email").value.trim(),token=$("code").value.trim();if(!token){$("authMsg").textContent="先输入验证码";return}el.disabled=true;el.textContent="验证中…";const{data,error}=await sb.auth.verifyOtp({email,token,type:"email"});el.disabled=false;el.textContent="验证";if(error){$("authMsg").textContent="验证失败："+error.message;return}user=data.user;$("authStep2").classList.add("hidden");$("authStep3").classList.remove("hidden");$("authMsg").textContent="";$("newPassword").focus()}
 else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
 else if(act==="saveDraft"){if(needLogin())return;const{error}=await sb.from("drafts").insert({user_id:user.id,title:$("postTitle").value,body:$("postBody").value,board:$("postBoard").value,tags:$("postTags").value,media_url:$("mediaUrl").value});toast(error?error.message:"草稿已保存");loadAll()}
 else if(act==="loadDraft"){const d=drafts.find(x=>x.id===id);if(d){$("postTitle").value=d.title||"";$("postBody").value=d.body||"";$("postBoard").value=d.board||"综合";$("postTags").value=d.tags||"";$("mediaUrl").value=d.media_url||"";toast("草稿已载入")}}
