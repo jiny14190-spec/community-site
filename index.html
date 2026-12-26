@@ -215,7 +215,7 @@ section[data-page]{animation:pageIn .35s ease both}
 <div class="layout">
 <nav id="sideNav"></nav>
 <main>
-<div id="authCard" class="card hidden">
+<div id="authCard" class="card hidden" style="max-width:460px;margin:24px auto;padding:32px"><h2 style="font-size:28px;margin:0 0 6px">欢迎来到 LOOP</h2><p class="muted" style="margin:0 0 20px">登录后发帖、匹配聊天</p>
 <div class="row"><button class="primary" id="tabLogin" data-act="tabLogin">登录</button><button class="ghost" id="tabRegister" data-act="tabRegister">注册</button></div>
 <div id="loginPane">
 <input id="email" type="email" placeholder="邮箱">
@@ -250,7 +250,7 @@ section[data-page]{animation:pageIn .35s ease both}
 <div class="row"><button class="ghost" data-act="saveDraft">保存草稿</button><button class="primary" data-act="publish">发布</button></div>
 </div><div class="card"><h3>我的草稿</h3><div id="draftList"></div></div></section>
 
-<section data-page="harbor" class="hidden"><div class="card"><h2>⛵ 夏日港湾 · 匹配交流</h2><p class="muted" id="harborStatus">随机匹配一位旅人，在港湾边聊天。拖动旋转视角，每聊一句，风景都会变。</p>
+<section data-page="harbor" class="hidden"><div class="card"><h2>⛵ 夏日港湾 · 匹配交流</h2><p class="muted" id="harborStatus">随机匹配一位旅人，在港湾边聊天。<span id="harborOnline"></span></p>
 <div id="harborWrap"><div id="harborCanvas"></div><div id="harborMood">🌊 夏日晴空</div><div id="harborBubbles"></div></div>
 <div class="row" style="margin-top:12px"><button class="primary fit" data-act="harborMatch">开始匹配</button><input id="harborInput" maxlength="300" placeholder="说点什么…（气泡 5 秒后消失）"><button class="primary fit" data-act="harborSend">发送</button><button class="ghost fit" data-act="harborLeave">离开</button></div>
 </div></section>
@@ -259,7 +259,7 @@ section[data-page]{animation:pageIn .35s ease both}
 
 <section data-page="profile" class="hidden"><div class="card"><div id="profileHead"></div>
 <div class="row"><input id="nick" placeholder="昵称"><input id="avatarEmoji" maxlength="4" placeholder="头像表情，如 🚀"></div>
-<input id="bio" maxlength="120" placeholder="个人简介"><button class="primary" data-act="saveProfile">保存资料</button>
+<input id="bio" maxlength="120" placeholder="个人简介"><button class="primary" data-act="saveProfile">保存资料</button><input id="newPassword" type="password" placeholder="新密码（至少6位）" style="margin-top:12px"><button class="ghost" data-act="changePassword" style="width:100%">修改密码</button>
 <div id="badgeBox" style="margin-top:14px"></div></div>
 <div class="card"><h3>我的帖子</h3><div id="myPosts"></div></div>
 <div class="card"><h3>我的收藏</h3><div id="myBookmarks"></div></div></section>
@@ -434,6 +434,7 @@ else if(act==="harborLeave")harborLeave();
 else if(act==="readAll"){await sb.from("notifications").update({is_read:true}).eq("user_email",user.email);loadAll()}
 else if(act==="report"){if(needLogin())return;const reason=prompt("举报原因","垃圾广告");if(!reason)return;const{error}=await sb.from("reports").insert({post_id:id,reporter_email:user.email,reason});toast(error?error.message:"举报已提交，管理员会处理")}
 else if(act==="deletePost"){if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="再点一次确认删除";toast("再点一次确认删除");return}const{error}=await sb.from("posts").delete().eq("id",id);toast(error?error.message:"已删除");loadAll()}
+else if(act==="changePassword"){const pw=$("newPassword").value;if(pw.length<6)return toast("密码至少6位");const{error}=await sb.auth.updateUser({password:pw});toast(error?"修改失败："+error.message:"密码已修改");if(!error)$("newPassword").value=""}
 else if(act==="saveProfile"){if(needLogin())return;const{error}=await sb.from("profiles").upsert({id:user.id,email:user.email,nickname:$("nick").value.trim()||nameOf(user.email),bio:$("bio").value.trim(),avatar:$("avatarEmoji").value.trim()||"🙂",role:profile?.role||(user.email==="jiny14190@gmail.com"?"admin":"user")});toast(error?error.message:"资料已保存");loadAll()}
 else if(act==="addAnn"){if(!isAdmin())return toast("仅管理员可发布");const{error}=await sb.from("announcements").insert({title:$("annTitle").value.trim(),body:$("annBody").value.trim(),type:$("annType").value});toast(error?error.message:"已发布");loadAll()}
 else if(act==="deleteAnn"){await sb.from("announcements").delete().eq("id",id);loadAll()}
@@ -647,7 +648,8 @@ function bubble(text,mine){
  setTimeout(()=>d.classList.add("fade"),4300);setTimeout(()=>d.remove(),5100);
 }
 async function apiFetch(path,method="GET",body=null){const sess=JSON.parse(localStorage.getItem("loop-auth")||"{}");const tok=sess.access_token||window._loopSession?.access_token;const r=await fetch("https://zwwnoixrvdhgglhwxufs.supabase.co/rest/v1/"+path,{method,headers:{apikey:"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL",Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:body?JSON.stringify(body):null});if(!r.ok)throw new Error((await r.text()).slice(0,100));const t=await r.text();return t?JSON.parse(t):null}
-async function harborMatch(){
+async function harborOnline(){try{const rows=await apiFetch("match_queue?select=email");$("harborOnline").textContent="当前在线匹配 "+(rows?rows.length:0)+" 人。"}catch(e){}}
+async function harborMatch(){harborOnline();
  if(!user)return toast("先登录再匹配");
  $("harborStatus").textContent="正在为你匹配同行的人…";
  let data;try{data=await apiFetch("rpc/match_me","POST",{})}catch(e){return toast("匹配失败："+e.message)}
