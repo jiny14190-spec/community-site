@@ -452,7 +452,7 @@ loadAll().then(()=>{if(location.hash.startsWith("#post-"))document.querySelector
 setInterval(()=>{if(user&&["messages","notifications"].includes(view))loadAll()},30000);
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.activeElement&&document.activeElement.id==="harborInput")harborSend()});
 // ===== 夏日港湾 · 匹配交流 =====
-let harborInit=false,harborRoom=null,harborPartner=null,harborPoll=null,harborLastId=0,sceneMood=0;
+let harborInit=false,harborRoom=null,harborPartner=null,harborPoll=null,harborLastId=0,harborSeen=new Set(),sceneMood=0;
 const MOODS=[
  {sky:0x2f7fe0,fog:0x9fd4ff,water:0x0aa6c8,sun:0xffffff,sunI:1.15,amb:.75,name:"夏日晴空"},
  {sky:0xff8c5a,fog:0xffc49a,water:0x1b7fa8,sun:0xffb37a,sunI:1.0,amb:.6,name:"港湾黄昏"},
@@ -666,7 +666,7 @@ function startHarborPoll(){
    if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
     $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";}return;}
   let data;try{data=await apiFetch("match_chat?select=*&room=eq."+harborRoom+"&created_at=gt."+new Date(harborLastId).toISOString()+"&order=id")}catch(e){data=[]}
-  (data||[]).forEach(m=>{harborLastId=Math.max(harborLastId,new Date(m.created_at).getTime());
+  (data||[]).forEach(m=>{if(harborSeen.has(m.id))return;harborSeen.add(m.id);harborLastId=Math.max(harborLastId,new Date(m.created_at).getTime());
    if(m.sender!==user.email){bubble(m.content,false);shiftMood();}});
  },2000);
 }
