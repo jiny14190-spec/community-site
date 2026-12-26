@@ -1,67 +1,250 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>猫窝社区｜好困cc的小社区</title>
+<title>LOOP 社区｜连接每一种热爱</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f172a;color:#e2e8f0}
-header{position:sticky;top:0;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;z-index:9}
-h1{font-size:20px;margin:0}h1 span{color:#facc15}
-main{max-width:640px;margin:0 auto;padding:16px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-bottom:14px}
-input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:15px;margin:6px 0}
-textarea{min-height:90px;resize:vertical}
-button{background:#facc15;color:#111827;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px}
-button.ghost{background:transparent;color:#94a3b8;border:1px solid #334155}
-button:disabled{opacity:.5}
-.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
-.meta{color:#94a3b8;font-size:13px}.post p{white-space:pre-wrap;line-height:1.6;margin:8px 0}
-.like{background:transparent;border:1px solid #334155;color:#e2e8f0;padding:6px 12px;border-radius:999px;font-weight:400}
-#msg{color:#facc15;min-height:20px;font-size:14px}
-.hidden{display:none}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#111827}
+a{color:#4f46e5}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;background:#111827;color:#fff;font-weight:650}
+button.primary{background:linear-gradient(135deg,#6366f1,#06b6d4)}button.ghost{background:#fff;color:#374151;border:1px solid #e5e7eb}button.small{padding:7px 11px;border-radius:999px;font-size:13px}button:disabled{opacity:.5}
+input,textarea,select{width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;margin:5px 0}textarea{min-height:96px;resize:vertical}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);border-bottom:1px solid #e5e7eb}
+.bar{max-width:1240px;margin:auto;padding:13px 18px;display:flex;align-items:center;gap:18px}.logo{font-size:25px;font-weight:900;letter-spacing:-1px}.logo span{background:linear-gradient(135deg,#6366f1,#06b6d4);-webkit-background-clip:text;color:transparent}
+.search{flex:1;max-width:520px}.search input{margin:0;border-radius:999px;background:#f3f4f6}
+.layout{max-width:1240px;margin:auto;display:grid;grid-template-columns:210px 1fr 300px;gap:18px;padding:20px 18px 90px}
+nav{position:sticky;top:82px;height:max-content}.navbtn{display:flex;width:100%;text-align:left;background:transparent;color:#374151;margin:3px 0;padding:12px 14px}.navbtn.active{background:#111827;color:#fff}
+.card{background:#fff;border:1px solid #e8eaf0;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 8px 30px rgba(15,23,42,.04)}
+.hero{background:radial-gradient(circle at 85% 10%,#67e8f9,transparent 35%),linear-gradient(135deg,#111827,#312e81);color:#fff}.hero h1{font-size:34px;margin:6px 0}.muted{color:#6b7280;font-size:14px}.hero .muted{color:#cbd5e1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chip{background:#eef2ff;color:#4338ca;padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer;border:0}.chip.active{background:#111827;color:#fff}
+.post h3{margin:8px 0;font-size:20px}.post p{white-space:pre-wrap;line-height:1.7}.meta{color:#6b7280;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.avatar{width:38px;height:38px;border-radius:50%;background:#e0e7ff;display:inline-flex;align-items:center;justify-content:center;font-size:19px}
+.media{width:100%;max-height:520px;object-fit:cover;border-radius:16px;margin:10px 0;background:#111}
+.actions{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid #f0f0f3;padding-top:12px}.actions button{background:#f8fafc;color:#374151;border:1px solid #e5e7eb}
+.tag{color:#4f46e5;font-size:13px;margin-right:7px}.hidden{display:none!important}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.row .fit{flex:0 0 auto}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#111827;color:#fff;padding:11px 17px;border-radius:999px;z-index:50;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}#toast.show{opacity:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{font-size:30px;font-weight:850}.badge{display:inline-block;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;padding:7px 10px;border-radius:999px;margin:4px;font-size:13px}
+.barline{height:10px;background:#eef2ff;border-radius:99px;overflow:hidden}.barline i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#06b6d4)}
+.comment{background:#f8fafc;border-radius:13px;padding:10px 12px;margin:8px 0}.msg{max-width:78%;padding:10px 13px;border-radius:17px;margin:7px 0;background:#f1f5f9}.msg.me{margin-left:auto;background:#e0e7ff}
+.contact{padding:11px;border-radius:13px;cursor:pointer}.contact:hover,.contact.active{background:#eef2ff}
+aside{position:sticky;top:82px;height:max-content}.ann{border-left:4px solid #6366f1;padding-left:11px;margin:13px 0}
+.bottomnav{display:none}
+@media(max-width:980px){.layout{grid-template-columns:1fr}nav,aside{display:none}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);border-top:1px solid #e5e7eb;z-index:30;padding:7px}.bottomnav button{flex:1;background:transparent;color:#4b5563;font-size:12px;padding:8px 2px}.bottomnav button.active{color:#4f46e5}.bar .search{display:none}.hero h1{font-size:27px}.grid2{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>🐱 猫窝<span>社区</span></h1><div id="userBox" class="meta"></div></header>
+<header><div class="bar"><div class="logo">LOOP<span>.</span></div><div class="search"><input id="globalSearch" placeholder="搜索帖子、标签、用户…"></div><div style="flex:1"></div><span id="userBox" class="muted"></span><button class="primary" data-act="go" data-view="compose">＋ 发帖</button></div></header>
+<div class="layout">
+<nav id="sideNav"></nav>
 <main>
-<div id="msg"></div>
-<section id="authCard" class="card">
-<h3 style="margin-top:0">邮箱验证码登录</h3>
-<div class="row"><input id="email" type="email" placeholder="你的邮箱"><button id="sendBtn">发验证码</button></div>
-<div class="row"><input id="code" inputmode="numeric" placeholder="6位验证码"><button id="loginBtn">登录</button></div>
-<p class="meta">没注册过也没关系，验证码登录自动建号。</p>
-</section>
-<section id="postCard" class="card hidden">
-<textarea id="content" maxlength="500" placeholder="说点什么…（500字内）"></textarea>
-<button id="postBtn">发布</button>
-</section>
+<div id="authCard" class="card hidden">
+<h2>登录 / 注册</h2><p class="muted">邮箱+密码直接注册，或用邮箱验证码登录。</p>
+<input id="email" type="email" placeholder="邮箱"><input id="password" type="password" placeholder="密码（注册/密码登录时填，至少6位）">
+<div class="row"><button class="primary" data-act="signup">注册</button><button data-act="signin">密码登录</button></div>
+<div class="row"><button class="ghost" data-act="sendCode">发验证码</button><input id="code" inputmode="numeric" placeholder="6位验证码"><button class="ghost fit" data-act="codeLogin">验证码登录</button></div>
+</div>
+
+<section data-page="home">
+<div class="card hero"><div class="muted">N E W &nbsp; C O M M U N I T Y</div><h1>连接每一种热爱</h1><p class="muted">分享作品、观点与日常，和同频的人相遇。</p><div id="heroStats"></div></div>
+<div class="card"><div class="row"><select id="sortSel"><option value="new">最新</option><option value="hot">最热</option><option value="liked">点赞最多</option></select><input id="feedSearch" placeholder="在本页搜索…"></div><div class="chips" id="boardChips"></div></div>
 <div id="feed"></div>
+</section>
+
+<section data-page="discover" class="hidden"><div class="card"><h2>发现版块</h2><div id="boardGrid" class="grid2"></div></div><div class="card"><h2>活动与公告</h2><div id="annList"></div></div><div class="card"><h2>热门标签</h2><div id="hotTags"></div></div></section>
+
+<section data-page="compose" class="hidden"><div class="card"><h2>发布帖子</h2>
+<input id="postTitle" maxlength="80" placeholder="标题">
+<textarea id="postBody" maxlength="2000" placeholder="分享你的想法…"></textarea>
+<div class="row"><select id="postBoard"></select><input id="postTags" placeholder="标签，逗号分隔，如 AI,设计"></div>
+<input id="mediaUrl" placeholder="图片/视频链接（可选）">
+<label class="muted">或上传图片/视频（最大20MB）<input id="mediaFile" type="file" accept="image/*,video/*"></label>
+<div id="mediaPreview"></div>
+<div class="row"><button class="ghost" data-act="saveDraft">保存草稿</button><button class="primary" data-act="publish">发布</button></div>
+</div><div class="card"><h3>我的草稿</h3><div id="draftList"></div></div></section>
+
+<section data-page="messages" class="hidden"><div class="card"><h2>私信</h2><div class="grid2"><div id="contactList"></div><div><div id="chatBox" style="min-height:260px"></div><div class="row"><input id="chatInput" placeholder="输入消息…"><button class="primary fit" data-act="sendMsg">发送</button></div></div></div></div></section>
+<section data-page="notifications" class="hidden"><div class="card"><div class="row"><h2 style="flex:1">通知</h2><button class="ghost fit" data-act="readAll">全部已读</button></div><div id="notifList"></div></div></section>
+
+<section data-page="profile" class="hidden"><div class="card"><div id="profileHead"></div>
+<div class="row"><input id="nick" placeholder="昵称"><input id="avatarEmoji" maxlength="4" placeholder="头像表情，如 🚀"></div>
+<input id="bio" maxlength="120" placeholder="个人简介"><button class="primary" data-act="saveProfile">保存资料</button>
+<div id="badgeBox" style="margin-top:14px"></div></div>
+<div class="card"><h3>我的帖子</h3><div id="myPosts"></div></div>
+<div class="card"><h3>我的收藏</h3><div id="myBookmarks"></div></div></section>
+
+<section data-page="admin" class="hidden"><div class="card"><h2>管理后台</h2><p class="muted" id="adminHint"></p><div id="adminStats" class="grid2"></div><h3>版块数据</h3><div id="adminBoards"></div></div>
+<div class="card"><h3>发布公告 / 活动</h3><input id="annTitle" placeholder="标题"><textarea id="annBody" placeholder="内容"></textarea><div class="row"><select id="annType"><option>公告</option><option>活动</option></select><button class="primary" data-act="addAnn">发布</button></div><div id="adminAnn"></div></div>
+<div class="card"><h3>待处理举报</h3><div id="reportList"></div></div>
+<div class="card"><h3>内容管理</h3><div id="adminPosts"></div></div>
+<div class="card"><h3>用户管理</h3><div id="adminUsers"></div></div></section>
 </main>
+<aside><div class="card"><h3>公告</h3><div id="sideAnn"></div></div><div class="card"><h3>社区数据</h3><div id="sideStats"></div></div><div class="card"><h3>热门标签</h3><div id="sideTags"></div></div></aside>
+</div>
+<div class="bottomnav" id="bottomNav"></div><div id="toast"></div>
 <script>
-const SUPABASE_URL="https://zwwnoixrvdhgglhwxufs.supabase.co", SUPABASE_ANON="sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL";
+const SUPABASE_URL="https://zwwnoixrvdhgglhwxufs.supabase.co",SUPABASE_ANON="sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
-const $=id=>document.getElementById(id);
-let user=null;
-function msg(t){$("msg").textContent=t}
-$("sendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return msg("先填邮箱");
-$("sendBtn").disabled=true;const{error}=await sb.auth.signInWithOtp({email});
-$("sendBtn").disabled=false;msg(error?("发送失败："+error.message):"验证码已发到邮箱，查收一下");};
-$("loginBtn").onclick=async()=>{const email=$("email").value.trim(),token=$("code").value.trim();
-const{error}=await sb.auth.verifyOtp({email,token,type:"email"});
-msg(error?("登录失败："+error.message):"登录成功");if(!error)refresh();};
-async function refresh(){const{data}=await sb.auth.getSession();user=data.session?.user||null;
-$("authCard").classList.toggle("hidden",!!user);$("postCard").classList.toggle("hidden",!user);
-$("userBox").innerHTML=user?`${user.email} <button class="ghost" onclick="logout()">退出</button>`:"未登录";load();}
-async function logout(){await sb.auth.signOut();refresh()}
-$("postBtn").onclick=async()=>{const content=$("content").value.trim();if(!content)return;
-const{error}=await sb.from("posts").insert({content,author_email:user.email});
-if(error)msg("发布失败："+error.message);else{$("content").value="";msg("发布成功");load();}};
-async function load(){const{data,error}=await sb.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
-if(error){$("feed").innerHTML='<div class="card">加载失败：'+error.message+'</div>';return}
-$("feed").innerHTML=data.length?data.map(p=>`<article class="card post">
-<div class="meta">${p.author_email} · ${new Date(p.created_at).toLocaleString("zh-CN")}</div>
-<p></p><button class="like" onclick="like(${p.id},${p.likes})">❤️ ${p.likes}</button></article>`).join("")
-:'<div class="card">还没有帖子，来发第一条吧</div>';
-document.querySelectorAll(".post p").forEach((el,i)=>el.textContent=data[i].content);}
-async function like(id,n){if(!user)return msg("登录后才能点赞");
-const{error}=await sb.from("posts").update({likes:n+1}).eq("id",id);if(!error)load();}
-refresh();
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BOARDS=["综合","科技","设计","生活","学习","职场","影视","游戏"],BANNED=["赌博网站","代开发票","刷单返利","色情直播"];
+let user=null,profile=null,posts=[],comments=[],likes=new Set(),bookmarks=new Set(),follows=new Set(),profiles=[],announcements=[],notifications=[],messages=[],reports=[],drafts=[],view="home",board="全部",query="",chatWith="";
+const NAV=[["home","⌂ 首页"],["discover","◎ 发现"],["compose","＋ 发帖"],["messages","✉ 私信"],["notifications","🔔 通知"],["profile","◉ 我的"],["admin","⚙ 管理"]];
+function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)}
+function needLogin(){if(user)return false;toast("请先登录");$("authCard").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});return true}
+function isAdmin(){return profile?.role==="admin"||user?.email==="jiny14190@gmail.com"}
+function nameOf(email){const p=profiles.find(x=>x.email===email);return p?.nickname||email?.split("@")[0]||"用户"}
+function avatarOf(email){return profiles.find(x=>x.email===email)?.avatar||"🙂"}
+function parsePost(p){let title=p.title||"",body=p.content||"",bd=p.board||"综合",tags=p.tags||[],media=p.media_url||"",type=p.media_type||"";
+try{const j=JSON.parse(p.content);if(j&&j.v===2){title=j.title||title;body=j.body||"";bd=j.board||bd;tags=j.tags||tags;media=j.media||media;type=j.type||type}}catch(e){}
+return{...p,title:title||body.slice(0,28)||"无标题",body,board:bd,tags:Array.isArray(tags)?tags:[],media,type}}
+async function q(promise,fallback=[]){const{data,error}=await promise;if(error){console.warn(error.message);return fallback}return data||fallback}
+async function loadAll(){
+const{data}=await sb.auth.getSession();user=data.session?.user||null;
+[posts,comments,profiles,announcements]=await Promise.all([
+q(sb.from("posts").select("*").order("created_at",{ascending:false}).limit(100)),
+q(sb.from("comments").select("*").order("created_at",{ascending:true}).limit(500)),
+q(sb.from("profiles").select("*").limit(200)),
+q(sb.from("announcements").select("*").order("created_at",{ascending:false}).limit(50))]);
+posts=posts.map(parsePost);
+if(user){await ensureProfile();
+const[lk,bk,fl,nt,ms,rp,dr]=await Promise.all([
+q(sb.from("post_likes").select("post_id").eq("user_id",user.id)),
+q(sb.from("bookmarks").select("post_id").eq("user_id",user.id)),
+q(sb.from("follows").select("following_email").eq("follower_id",user.id)),
+q(sb.from("notifications").select("*").eq("user_email",user.email).order("created_at",{ascending:false}).limit(100)),
+q(sb.from("messages").select("*").or(`sender_email.eq.${user.email},receiver_email.eq.${user.email}`).order("created_at",{ascending:true}).limit(300)),
+q(sb.from("reports").select("*").order("created_at",{ascending:false}).limit(100)),
+q(sb.from("drafts").select("*").eq("user_id",user.id).order("updated_at",{ascending:false}))]);
+likes=new Set(lk.map(x=>x.post_id));bookmarks=new Set(bk.map(x=>x.post_id));follows=new Set(fl.map(x=>x.following_email));notifications=nt;messages=ms;reports=rp;drafts=dr;
+profiles=await q(sb.from("profiles").select("*").limit(200),profiles);}
+renderAll();
+}
+async function ensureProfile(){let p=profiles.find(x=>x.id===user.id);
+if(!p){const role=user.email==="jiny14190@gmail.com"?"admin":"user";
+const{data}=await sb.from("profiles").upsert({id:user.id,email:user.email,nickname:user.email.split("@")[0],role}).select().single();p=data;if(p)profiles.push(p)}
+profile=p||null}
+function renderNav(){const unread=notifications.filter(n=>!n.is_read).length;
+const html=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" data-act="go" data-view="${v}">${t}${v==="notifications"&&unread?" ("+unread+")":""}</button>`).join("");
+$("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.slice(0,6).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
+document.querySelectorAll("[data-page]").forEach(s=>s.classList.toggle("hidden",s.dataset.page!==view));
+$("authCard").classList.toggle("hidden",!!user);
+$("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
+function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
+const media=p.media?(p.type==="video"||/\.(mp4|webm)(\?|$)/i.test(p.media)?`<video class="media" controls src="${esc(p.media)}"></video>`:`<img class="media" src="${esc(p.media)}" alt="">`):"";
+return`<article class="card post" id="post-${p.id}"><div class="meta"><span class="avatar">${esc(avatarOf(p.author_email))}</span><b>${esc(nameOf(p.author_email))}</b><span>${esc(p.author_email||"")}</span><span>${new Date(p.created_at).toLocaleString("zh-CN")}</span><span class="chip">${esc(p.board)}</span>${p.status!=="published"?'<span class="chip">已隐藏</span>':""}</div>
+<h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>${media}<div>${p.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}</div>
+<div class="meta" style="margin:10px 0">👁 ${p.views||0} · 💬 ${cs.length} · ↗ ${p.shares||0}</div>
+<div class="actions">
+<button data-act="like" data-id="${p.id}">${liked?"❤️":"🤍"} ${p.likes||0}</button>
+<button data-act="toggleComments" data-id="${p.id}">💬 评论</button>
+<button data-act="bookmark" data-id="${p.id}">${saved?"🔖 已收藏":"🔖 收藏"}</button>
+<button data-act="share" data-id="${p.id}">↗ 分享</button>
+${user&&p.author_email!==user.email?`<button data-act="follow" data-email="${esc(p.author_email)}">${following?"已关注":"＋ 关注"}</button><button data-act="chat" data-email="${esc(p.author_email)}">私信</button>`:""}
+<button data-act="report" data-id="${p.id}">举报</button>
+${user&&(p.author_email===user.email||isAdmin())?`<button data-act="deletePost" data-id="${p.id}">删除</button>`:""}
+${admin&&isAdmin()?`<button data-act="toggleHide" data-id="${p.id}">${p.status==="published"?"隐藏":"恢复"}</button>`:""}
+</div><div id="comments-${p.id}" class="hidden">${cs.map(c=>`<div class="comment"><b>${esc(nameOf(c.author_email))}</b> <span class="muted">${new Date(c.created_at).toLocaleString("zh-CN")}</span><div>${esc(c.content)}</div></div>`).join("")||'<p class="muted">暂无评论</p>'}
+<div class="row"><input id="commentInput-${p.id}" placeholder="写评论…"><button class="primary fit" data-act="comment" data-id="${p.id}">发送</button></div></div></article>`}
+function filteredPosts(){let list=posts.filter(p=>p.status==="published"||isAdmin());
+if(board!=="全部")list=list.filter(p=>p.board===board);
+if(query)list=list.filter(p=>(p.title+p.body+p.author_email+p.tags.join(" ")).toLowerCase().includes(query.toLowerCase()));
+const s=$("sortSel").value;if(s==="hot")list.sort((a,b)=>((b.likes||0)*3+(b.views||0))-((a.likes||0)*3+(a.views||0)));if(s==="liked")list.sort((a,b)=>(b.likes||0)-(a.likes||0));return list}
+function renderFeed(){$("boardChips").innerHTML=["全部",...BOARDS].map(b=>`<button class="chip ${board===b?"active":""}" data-act="board" data-board="${b}">${b}</button>`).join("");
+const list=filteredPosts();$("feed").innerHTML=list.length?list.map(p=>postCard(p)).join(""):'<div class="card">没有符合条件的帖子，来发第一条吧。</div>';
+$("heroStats").innerHTML=`<b>${posts.length}</b> 帖子 · <b>${profiles.length}</b> 成员 · <b>${comments.length}</b> 评论`;
+$("sideStats").innerHTML=`帖子 ${posts.length}<br>成员 ${profiles.length}<br>评论 ${comments.length}<br>总点赞 ${posts.reduce((a,p)=>a+(p.likes||0),0)}`;
+const tags={};posts.forEach(p=>p.tags.forEach(t=>tags[t]=(tags[t]||0)+1));
+const tagHtml=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([t,n])=>`<button class="chip" data-act="tag" data-tag="${esc(t)}">#${esc(t)} ${n}</button>`).join("")||'<span class="muted">暂无标签</span>';
+$("sideTags").innerHTML=tagHtml;$("hotTags").innerHTML=tagHtml;
+$("boardGrid").innerHTML=BOARDS.map(b=>`<div class="card" style="margin:0"><h3>${b}</h3><p class="muted">${posts.filter(p=>p.board===b).length} 篇帖子</p><button class="ghost small" data-act="boardGo" data-board="${b}">进入版块</button></div>`).join("");
+const ann=announcements.map(a=>`<div class="ann"><b>[${esc(a.type)}] ${esc(a.title)}</b><p class="muted">${esc(a.body)}</p></div>`).join("")||'<p class="muted">暂无公告</p>';
+$("annList").innerHTML=ann;$("sideAnn").innerHTML=ann;}
+function renderDrafts(){$("draftList").innerHTML=drafts.length?drafts.map(d=>`<div class="comment"><b>${esc(d.title||"无标题草稿")}</b> <span class="muted">${new Date(d.updated_at).toLocaleString("zh-CN")}</span><div class="row"><button class="ghost small" data-act="loadDraft" data-id="${d.id}">载入</button><button class="ghost small" data-act="deleteDraft" data-id="${d.id}">删除</button></div></div>`).join(""):'<p class="muted">暂无草稿</p>'}
+function renderMessages(){const emails=[...new Set([...profiles.map(p=>p.email),...posts.map(p=>p.author_email),...messages.flatMap(m=>[m.sender_email,m.receiver_email])].filter(e=>e&&e!==user?.email))];
+if(!chatWith&&emails.length)chatWith=emails[0];
+$("contactList").innerHTML=emails.length?emails.map(e=>`<div class="contact ${e===chatWith?"active":""}" data-act="chat" data-email="${esc(e)}"><span class="avatar">${esc(avatarOf(e))}</span> <b>${esc(nameOf(e))}</b><div class="muted">${esc(e)}</div></div>`).join(""):'<p class="muted">暂无联系人，登录后从帖子作者处私信。</p>';
+const list=messages.filter(m=>(m.sender_email===user?.email&&m.receiver_email===chatWith)||(m.sender_email===chatWith&&m.receiver_email===user?.email));
+$("chatBox").innerHTML=chatWith?`<p class="muted">与 ${esc(nameOf(chatWith))} 对话</p>`+list.map(m=>`<div class="msg ${m.sender_email===user?.email?"me":""}">${esc(m.content)}<div class="muted">${new Date(m.created_at).toLocaleString("zh-CN")}</div></div>`).join(""):'<p class="muted">选择联系人开始聊天</p>'}
+function renderNotifications(){$("notifList").innerHTML=notifications.length?notifications.map(n=>`<div class="comment" style="${n.is_read?"":"border-left:4px solid #6366f1"}"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><span class="muted">${new Date(n.created_at).toLocaleString("zh-CN")}</span></div>`).join(""):'<p class="muted">暂无通知</p>'}
+function renderProfile(){if(!user){$("profileHead").innerHTML='<p class="muted">登录后查看个人主页</p>';$("myPosts").innerHTML="";$("myBookmarks").innerHTML="";$("badgeBox").innerHTML="";return}
+$("nick").value=profile?.nickname||"";$("bio").value=profile?.bio||"";$("avatarEmoji").value=profile?.avatar||"🙂";
+const mine=posts.filter(p=>p.author_email===user.email),saved=posts.filter(p=>bookmarks.has(p.id));
+const followers=profiles.length?0:0,myLikes=mine.reduce((a,p)=>a+(p.likes||0),0),myComments=comments.filter(c=>c.author_email===user.email).length;
+$("profileHead").innerHTML=`<div class="meta"><span class="avatar" style="width:64px;height:64px;font-size:32px">${esc(profile?.avatar||"🙂")}</span><div><h2 style="margin:0">${esc(nameOf(user.email))}</h2><div class="muted">${esc(user.email)} · ${esc(profile?.role||"user")}</div><div>${esc(profile?.bio||"还没有简介")}</div></div></div>
+<p><b>${mine.length}</b> 帖子 · <b>${myLikes}</b> 获赞 · <b>${follows.size}</b> 关注 · <b>${saved.length}</b> 收藏</p>`;
+const badges=[];if(mine.length>=1)badges.push("🌱 新成员");if(mine.length>=5)badges.push("✍️ 创作者");if(myLikes>=10)badges.push("🔥 人气作者");if(myComments>=5)badges.push("💬 活跃讨论者");if(saved.length>=3)badges.push("🔖 收藏家");if(isAdmin())badges.push("🛡 管理员");
+$("badgeBox").innerHTML="<h3>徽章</h3>"+(badges.map(b=>`<span class="badge">${b}</span>`).join("")||'<span class="muted">发帖后解锁徽章</span>');
+$("myPosts").innerHTML=mine.length?mine.map(p=>postCard(p)).join(""):'<p class="muted">还没有帖子</p>';
+$("myBookmarks").innerHTML=saved.length?saved.map(p=>postCard(p)).join(""):'<p class="muted">还没有收藏</p>'}
+function renderAdmin(){if(!isAdmin()){$("adminHint").textContent="仅管理员可访问。站长邮箱登录后自动成为管理员。";$("adminStats").innerHTML="";return}
+$("adminHint").textContent="管理员："+user.email;
+const stats=[["帖子",posts.length],["用户",profiles.length],["评论",comments.length],["举报待处理",reports.filter(r=>r.status==="pending").length],["私信",messages.length],["公告/活动",announcements.length]];
+$("adminStats").innerHTML=stats.map(([k,v])=>`<div class="card" style="margin:0"><div class="stat">${v}</div><div class="muted">${k}</div></div>`).join("");
+const max=Math.max(1,...BOARDS.map(b=>posts.filter(p=>p.board===b).length));
+$("adminBoards").innerHTML=BOARDS.map(b=>{const n=posts.filter(p=>p.board===b).length;return`<p>${b} · ${n}</p><div class="barline"><i style="width:${n/max*100}%"></i></div>`}).join("");
+$("adminAnn").innerHTML=announcements.map(a=>`<div class="comment"><b>[${esc(a.type)}] ${esc(a.title)}</b> <button class="ghost small" data-act="deleteAnn" data-id="${a.id}">删除</button></div>`).join("");
+$("reportList").innerHTML=reports.length?reports.map(r=>`<div class="comment">帖子 #${r.post_id} · ${esc(r.reason)} · ${esc(r.status)} <span class="muted">${esc(r.reporter_email||"")}</span> ${r.status==="pending"?`<button class="ghost small" data-act="resolveReport" data-id="${r.id}">处理完成</button>`:""}</div>`).join(""):'<p class="muted">暂无举报</p>';
+$("adminPosts").innerHTML=posts.length?posts.map(p=>postCard(p,true)).join(""):'<p class="muted">暂无帖子</p>';
+$("adminUsers").innerHTML=profiles.map(p=>`<div class="comment"><span class="avatar">${esc(p.avatar||"🙂")}</span> <b>${esc(p.nickname||"")}</b> ${esc(p.email)} · ${esc(p.role)} <button class="ghost small" data-act="toggleRole" data-id="${p.id}" data-role="${esc(p.role)}">${p.role==="admin"?"取消管理员":"设为管理员"}</button></div>`).join("")||'<p class="muted">暂无用户资料</p>'}
+function renderAll(){renderNav();renderFeed();renderDrafts();renderMessages();renderNotifications();renderProfile();renderAdmin()}
+async function notify(email,type,title,body){if(!email||email===user?.email)return;await sb.from("notifications").insert({user_email:email,type,title,body})}
+function checkText(t){const hit=BANNED.find(w=>t.includes(w));if(hit){toast("内容包含违规词，已拦截");return false}return true}
+async function uploadMedia(){const f=$("mediaFile").files[0];if(!f)return{url:$("mediaUrl").value.trim(),type:/\.(mp4|webm)(\?|$)/i.test($("mediaUrl").value)?"video":"image"};
+if(f.size>20*1024*1024)throw new Error("文件超过20MB");
+const path=`${user.id}/${Date.now()}-${f.name.replace(/[^\w.-]/g,"_")}`;
+const{error}=await sb.storage.from("media").upload(path,f);if(error)throw error;
+const{data}=sb.storage.from("media").getPublicUrl(path);return{url:data.publicUrl,type:f.type.startsWith("video")?"video":"image"}}
+document.addEventListener("click",async e=>{const el=e.target.closest("[data-act]");if(!el)return;const act=el.dataset.act,id=+el.dataset.id;
+try{
+if(act==="go"){view=el.dataset.view;if(["compose","messages","notifications","profile"].includes(view)&&needLogin())return;renderAll();window.scrollTo({top:0,behavior:"smooth"})}
+else if(act==="board"||act==="boardGo"){board=el.dataset.board;view="home";renderAll()}
+else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedSearch").value=query;view="home";renderAll()}
+else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
+const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
+toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
+else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送")}
+else if(act==="codeLogin"){const{error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.trim(),type:"email"});toast(error?"登录失败："+error.message:"登录成功");if(!error)loadAll()}
+else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
+else if(act==="saveDraft"){if(needLogin())return;const{error}=await sb.from("drafts").insert({user_id:user.id,title:$("postTitle").value,body:$("postBody").value,board:$("postBoard").value,tags:$("postTags").value,media_url:$("mediaUrl").value});toast(error?error.message:"草稿已保存");loadAll()}
+else if(act==="loadDraft"){const d=drafts.find(x=>x.id===id);if(d){$("postTitle").value=d.title||"";$("postBody").value=d.body||"";$("postBoard").value=d.board||"综合";$("postTags").value=d.tags||"";$("mediaUrl").value=d.media_url||"";toast("草稿已载入")}}
+else if(act==="deleteDraft"){await sb.from("drafts").delete().eq("id",id);loadAll()}
+else if(act==="publish"){if(needLogin())return;const title=$("postTitle").value.trim(),body=$("postBody").value.trim();if(!title||!body)return toast("标题和正文都要填");if(!checkText(title+body))return;
+el.disabled=true;const media=await uploadMedia();const tags=$("postTags").value.split(/[,，]/).map(s=>s.trim().replace(/^#/,"")).filter(Boolean).slice(0,6);
+const payload={content:body,title,board:$("postBoard").value,tags,media_url:media.url,media_type:media.type,author_email:user.email,author_id:user.id,status:"published"};
+let{error}=await sb.from("posts").insert(payload);
+if(error){const fallback={content:JSON.stringify({v:2,title,body,board:payload.board,tags,media:media.url,type:media.type}),author_email:user.email};({error}=await sb.from("posts").insert(fallback))}
+el.disabled=false;if(error)return toast("发布失败："+error.message);
+$("postTitle").value=$("postBody").value=$("postTags").value=$("mediaUrl").value="";$("mediaFile").value="";view="home";toast("发布成功");loadAll()}
+else if(act==="like"){if(needLogin())return;const p=posts.find(x=>x.id===id);
+if(likes.has(id)){await sb.from("post_likes").delete().eq("post_id",id).eq("user_id",user.id);await sb.from("posts").update({likes:Math.max(0,(p.likes||1)-1)}).eq("id",id)}
+else{await sb.from("post_likes").insert({post_id:id,user_id:user.id});await sb.from("posts").update({likes:(p.likes||0)+1}).eq("id",id);await notify(p.author_email,"like","有人点赞了你的帖子",p.title)}loadAll()}
+else if(act==="bookmark"){if(needLogin())return;if(bookmarks.has(id))await sb.from("bookmarks").delete().eq("post_id",id).eq("user_id",user.id);else await sb.from("bookmarks").insert({post_id:id,user_id:user.id});toast(bookmarks.has(id)?"已取消收藏":"已收藏");loadAll()}
+else if(act==="toggleComments"){const box=$("comments-"+id);box.classList.toggle("hidden");const p=posts.find(x=>x.id===id);await sb.from("posts").update({views:(p.views||0)+1}).eq("id",id)}
+else if(act==="comment"){if(needLogin())return;const input=$("commentInput-"+id),content=input.value.trim();if(!content||!checkText(content))return;
+const{error}=await sb.from("comments").insert({post_id:id,author_id:user.id,author_email:user.email,content});if(error)return toast(error.message);
+const p=posts.find(x=>x.id===id);await notify(p.author_email,"comment","有人评论了你的帖子",content);toast("评论成功");await loadAll();$("comments-"+id)?.classList.remove("hidden")}
+else if(act==="share"){const p=posts.find(x=>x.id===id),url=location.origin+location.pathname+"#post-"+id;
+try{await navigator.clipboard.writeText(url);toast("链接已复制")}catch(e){prompt("复制链接",url)}
+await sb.from("posts").update({shares:(p.shares||0)+1}).eq("id",id);loadAll()}
+else if(act==="follow"){if(needLogin())return;const email=el.dataset.email;
+if(follows.has(email))await sb.from("follows").delete().eq("follower_id",user.id).eq("following_email",email);
+else{await sb.from("follows").insert({follower_id:user.id,following_email:email});await notify(email,"follow","有人关注了你",nameOf(user.email)+" 关注了你")}loadAll()}
+else if(act==="chat"){if(needLogin())return;chatWith=el.dataset.email;view="messages";renderAll()}
+else if(act==="sendMsg"){if(needLogin()||!chatWith)return;const content=$("chatInput").value.trim();if(!content)return;
+const{error}=await sb.from("messages").insert({sender_email:user.email,receiver_email:chatWith,content});if(error)return toast(error.message);
+await notify(chatWith,"message","收到一条私信",content);$("chatInput").value="";loadAll()}
+else if(act==="readAll"){await sb.from("notifications").update({is_read:true}).eq("user_email",user.email);loadAll()}
+else if(act==="report"){if(needLogin())return;const reason=prompt("举报原因","垃圾广告");if(!reason)return;const{error}=await sb.from("reports").insert({post_id:id,reporter_email:user.email,reason});toast(error?error.message:"举报已提交，管理员会处理")}
+else if(act==="deletePost"){if(!confirm("确定删除这篇帖子？"))return;await sb.from("posts").delete().eq("id",id);toast("已删除");loadAll()}
+else if(act==="saveProfile"){if(needLogin())return;const{error}=await sb.from("profiles").upsert({id:user.id,email:user.email,nickname:$("nick").value.trim()||nameOf(user.email),bio:$("bio").value.trim(),avatar:$("avatarEmoji").value.trim()||"🙂",role:profile?.role||(user.email==="jiny14190@gmail.com"?"admin":"user")});toast(error?error.message:"资料已保存");loadAll()}
+else if(act==="addAnn"){if(!isAdmin())return toast("仅管理员可发布");const{error}=await sb.from("announcements").insert({title:$("annTitle").value.trim(),body:$("annBody").value.trim(),type:$("annType").value});toast(error?error.message:"已发布");loadAll()}
+else if(act==="deleteAnn"){await sb.from("announcements").delete().eq("id",id);loadAll()}
+else if(act==="resolveReport"){await sb.from("reports").update({status:"resolved"}).eq("id",id);loadAll()}
+else if(act==="toggleHide"){const p=posts.find(x=>x.id===id);await sb.from("posts").update({status:p.status==="published"?"hidden":"published"}).eq("id",id);loadAll()}
+else if(act==="toggleRole"){await sb.from("profiles").update({role:el.dataset.role==="admin"?"user":"admin"}).eq("id",el.dataset.id);loadAll()}
+}catch(err){toast(err.message||String(err));el.disabled=false}});
+$("postBoard").innerHTML=BOARDS.map(b=>`<option>${b}</option>`).join("");
+$("globalSearch").oninput=e=>{query=e.target.value;$("feedSearch").value=query;view="home";renderAll()};
+$("feedSearch").oninput=e=>{query=e.target.value;$("globalSearch").value=query;renderFeed()};
+$("sortSel").onchange=renderFeed;
+$("mediaFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);$("mediaPreview").innerHTML=f.type.startsWith("video")?`<video class="media" controls src="${url}"></video>`:`<img class="media" src="${url}">`};
+sb.auth.onAuthStateChange(()=>loadAll());
+loadAll().then(()=>{if(location.hash.startsWith("#post-"))document.querySelector(location.hash)?.scrollIntoView()});
+setInterval(()=>{if(user&&["messages","notifications"].includes(view))loadAll()},30000);
 </script></body></html>
