@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zwwnoixrvdhgglhwxufs.supabase.co wss://zwwnoixrvdhgglhwxufs.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
 <title>LOOP 社区｜连接每一种热爱</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" integrity="sha384-sswy/fskVqlKgAPomlHiO13oYoOHIdx4y/lsMDp/rQ3loCXIcRpV4U4rp2TVCqKj" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#111827}
 a{color:#4f46e5}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;background:#111827;color:#fff;font-weight:650}
@@ -213,16 +215,16 @@ if(error){const fallback={content:JSON.stringify({v:2,title,body,board:payload.b
 el.disabled=false;if(error)return toast("发布失败："+error.message);
 $("postTitle").value=$("postBody").value=$("postTags").value=$("mediaUrl").value="";$("mediaFile").value="";view="home";toast("发布成功");loadAll()}
 else if(act==="like"){if(needLogin())return;const p=posts.find(x=>x.id===id);
-if(likes.has(id)){await sb.from("post_likes").delete().eq("post_id",id).eq("user_id",user.id);await sb.from("posts").update({likes:Math.max(0,(p.likes||1)-1)}).eq("id",id)}
-else{await sb.from("post_likes").insert({post_id:id,user_id:user.id});await sb.from("posts").update({likes:(p.likes||0)+1}).eq("id",id);await notify(p.author_email,"like","有人点赞了你的帖子",p.title)}loadAll()}
+if(likes.has(id)){await sb.from("post_likes").delete().eq("post_id",id).eq("user_id",user.id);await sb.rpc("bump_post",{pid:id,field:"likes",delta:-1})}
+else{await sb.from("post_likes").insert({post_id:id,user_id:user.id});await sb.rpc("bump_post",{pid:id,field:"likes",delta:1});await notify(p.author_email,"like","有人点赞了你的帖子",p.title)}loadAll()}
 else if(act==="bookmark"){if(needLogin())return;if(bookmarks.has(id))await sb.from("bookmarks").delete().eq("post_id",id).eq("user_id",user.id);else await sb.from("bookmarks").insert({post_id:id,user_id:user.id});toast(bookmarks.has(id)?"已取消收藏":"已收藏");loadAll()}
-else if(act==="toggleComments"){const box=$("comments-"+id);box.classList.toggle("hidden");const p=posts.find(x=>x.id===id);await sb.from("posts").update({views:(p.views||0)+1}).eq("id",id)}
+else if(act==="toggleComments"){const box=$("comments-"+id);box.classList.toggle("hidden");const p=posts.find(x=>x.id===id);await sb.rpc("bump_post",{pid:id,field:"views",delta:1})}
 else if(act==="comment"){if(needLogin())return;const input=$("commentInput-"+id),content=input.value.trim();if(!content||!checkText(content))return;
 const{error}=await sb.from("comments").insert({post_id:id,author_id:user.id,author_email:user.email,content});if(error)return toast(error.message);
 const p=posts.find(x=>x.id===id);await notify(p.author_email,"comment","有人评论了你的帖子",content);toast("评论成功");await loadAll();$("comments-"+id)?.classList.remove("hidden")}
 else if(act==="share"){const p=posts.find(x=>x.id===id),url=location.origin+location.pathname+"#post-"+id;
 try{await navigator.clipboard.writeText(url);toast("链接已复制")}catch(e){prompt("复制链接",url)}
-await sb.from("posts").update({shares:(p.shares||0)+1}).eq("id",id);loadAll()}
+await sb.rpc("bump_post",{pid:id,field:"shares",delta:1});loadAll()}
 else if(act==="follow"){if(needLogin())return;const email=el.dataset.email;
 if(follows.has(email))await sb.from("follows").delete().eq("follower_id",user.id).eq("following_email",email);
 else{await sb.from("follows").insert({follower_id:user.id,following_email:email});await notify(email,"follow","有人关注了你",nameOf(user.email)+" 关注了你")}loadAll()}
