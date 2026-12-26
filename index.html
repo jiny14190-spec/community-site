@@ -386,7 +386,7 @@ else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),pass
 const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
 toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
 else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送")}
-else if(act==="codeLogin"){const em=$("email").value.trim(),tk=$("code").value.trim();let r=await sb.auth.verifyOtp({email:em,token:tk,type:"email"});if(r.error)r=await sb.auth.verifyOtp({email:em,token:tk,type:"signup"});$("authMsg").textContent=r.error?"登录失败："+r.error.message:"登录成功";toast(r.error?"登录失败":"登录成功");if(!r.error)location.reload()}
+else if(act==="codeLogin"){const em=$("email").value.trim(),tk=$("code").value.trim();let r=await sb.auth.verifyOtp({email:em,token:tk,type:"magiclink"});$("authMsg").textContent=r.error?"登录失败："+r.error.message:"登录成功";toast(r.error?"登录失败":"登录成功");if(!r.error)location.reload()}
 else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
 else if(act==="saveDraft"){if(needLogin())return;const{error}=await sb.from("drafts").insert({user_id:user.id,title:$("postTitle").value,body:$("postBody").value,board:$("postBoard").value,tags:$("postTags").value,media_url:$("mediaUrl").value});toast(error?error.message:"草稿已保存");loadAll()}
 else if(act==="loadDraft"){const d=drafts.find(x=>x.id===id);if(d){$("postTitle").value=d.title||"";$("postBody").value=d.body||"";$("postBoard").value=d.board||"综合";$("postTags").value=d.tags||"";$("mediaUrl").value=d.media_url||"";toast("草稿已载入")}}
