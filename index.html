@@ -266,7 +266,7 @@ section[data-page]{animation:pageIn .35s ease both}
 <div class="bottomnav" id="bottomNav"></div><div id="toast"></div>
 <script>
 const SUPABASE_URL="https://zwwnoixrvdhgglhwxufs.supabase.co",SUPABASE_ANON="sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL";
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{auth:{lock:async(name,acquireTimeout,fn)=>fn()}});
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BOARDS=["综合","科技","设计","生活","学习","职场","影视","游戏"],BANNED=["赌博网站","代开发票","刷单返利","色情直播"];
 let user=null,profile=null,posts=[],comments=[],likes=new Set(),bookmarks=new Set(),follows=new Set(),profiles=[],announcements=[],notifications=[],messages=[],reports=[],drafts=[],view="home",board="全部",query="",chatWith="";
