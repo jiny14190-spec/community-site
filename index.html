@@ -294,14 +294,40 @@ function initHarbor(){
  water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);
  const wpos=waterGeo.attributes.position,wbase=wpos.array.slice();
  // 两岸码头与船屋
+
+ // 程序化纹理：木纹/灰泥/屋瓦/石板，避免纯色几何感
+ function makeTex(kind,base,line){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
+  g.fillStyle=base;g.fillRect(0,0,256,256);g.strokeStyle=line;g.lineWidth=2;
+  if(kind==="wood"){for(let y=0;y<256;y+=26){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+   for(let i=0;i<26;i++){g.globalAlpha=.14;g.beginPath();const yy=y+4+Math.random()*18;g.moveTo(0,yy);g.bezierCurveTo(80,yy+3,170,yy-3,256,yy);g.stroke();g.globalAlpha=1;}}}
+  else if(kind==="tile"){for(let y=0;y<256;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+   for(let x=((y/30)%2)*22;x<256;x+=44){g.beginPath();g.arc(x,y+30,22,Math.PI,0);g.stroke();}}}
+  else if(kind==="stone"){for(let y=0;y<256;y+=42){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();
+   for(let x=((y/42)%2)*42;x<256;x+=84){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+42);g.stroke();}}
+   for(let i=0;i<900;i++){g.globalAlpha=.08;g.fillStyle=Math.random()>.5?"#fff":"#000";g.fillRect(Math.random()*256,Math.random()*256,2,2);g.globalAlpha=1;}}
+  else{for(let i=0;i<1600;i++){g.globalAlpha=.07;g.fillStyle=Math.random()>.5?"#fff":"#7a6a55";g.fillRect(Math.random()*256,Math.random()*256,2,2);g.globalAlpha=1;}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+ const woodTex=makeTex("wood","#7a5c3e","#543e28"),plasterTex=makeTex("plaster","#e8dcc8","#c9b896"),
+ tileTex=makeTex("tile","#7a4632","#4e2c1e"),stoneTex=makeTex("stone","#a8a29a","#7d766c");
+ stoneTex.repeat.set(3,40);
+ const MT=(tex,c=0xffffff)=>new THREE.MeshStandardMaterial({map:tex,color:c,roughness:.9});
  const wallC=[0x5a4632,0x6b543a,0x4a3a2c,0x77604a,0x54402e],roofC=[0x8a4a32,0x6e3a2a,0x9a5a3a,0x5a4a52];
  for(const side of[-1,1]){
-  box3(17,2.2,270,0x9a948c,side*16,.6,0); // 码头
+  (()=>{const dock=new THREE.Mesh(new THREE.BoxGeometry(17,2.2,270),MT(stoneTex));dock.position.set(side*16,.6,0);dock.receiveShadow=true;scene.add(dock);})(); // 码头
   for(let i=0;i<22;i++){const z=-126+i*12+((i*37)%5)-2,x=side*(21+((i*13)%3)),w=8+((i*7)%3),h=5+((i*11)%4),d=9;
-   box3(w,h,d,wallC[i%5],x,h/2+1.4,z);
-   const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.6,4),M(roofC[i%4]));roof.position.set(x,h+2.7,z);roof.rotation.y=Math.PI/4;roof.scale.z=d/w;roof.castShadow=true;scene.add(roof);
+   (()=>{const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),i%2?MT(woodTex,[0xb99a78,0xa8896a,0xc4a888][i%3]):MT(plasterTex,[0xffffff,0xf2e2cc,0xdceaf2][i%3]));body.position.set(x,h/2+1.4,z);body.castShadow=body.receiveShadow=true;scene.add(body);})();
+   const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.6,4),MT(tileTex,[0xffffff,0xd8b8a8,0xb8c4cc][i%3]));roof.position.set(x,h+2.7,z);roof.rotation.y=Math.PI/4;roof.scale.z=d/w;roof.castShadow=true;scene.add(roof);
    // 窗户（朝水面）
    for(let wy=0;wy<2;wy++)for(let wx=0;wx<3;wx++){const win=box3(.18,1.1,.9,0xffe9a8,x-side*(w/2+.05),2.6+wy*2.2,z-2.6+wx*2.6);win.material=new THREE.MeshBasicMaterial({color:0xffe9a8});}
+
+   // 门、遮阳棚、招牌、阳台、空调外机
+   box3(.22,2.5,1.35,0x4a3423,x-side*(w/2+.08),2.85,z+2.4);
+   const awn=box3(1.7,.14,4.6,[0xe05a4a,0x3a8ab8,0x3aa87a,0xf2b83a][i%4],x-side*(w/2+.85),4.35,z-.6);awn.rotation.z=side*.32;
+   box3(.2,1.5,.85,[0xf2b83a,0xe05a4a,0x3a8ab8][i%3],x-side*(w/2+.5),4.1,z+3.6);
+   box3(1.25,.16,4.4,0x8a6a4a,x-side*(w/2+.6),5.15,z-.6);
+   for(let rI=0;rI<7;rI++)box3(.09,.85,.09,0x5a4632,x-side*(w/2+1.18),5.65,z-2.6+rI*.66);
+   box3(.55,.8,1.05,0xd8dde2,x-side*(w/2+.3),3.1,z-3.4);
+   box3(.16,2.2,.16,0x6b7280,x-side*(w/2+.16),h/2+1.4,z-d/2+.3);
    box3(2.4,.25,3.4,0x7a5a3a,side*12.4,1.75,z+3); // 栈桥
   }
   // 路灯
