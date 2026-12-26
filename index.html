@@ -376,7 +376,7 @@ else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedS
 else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
 const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
 toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
-else if(act==="setPassword"){const pw=$("newPassword").value;if(pw.length<6)return toast("密码至少6位");const{error}=await sb.auth.updateUser({password:pw});toast(error?"设置失败："+error.message:"注册完成，已登录");if(!error){$("setPwBox").classList.add("hidden");loadAll()}}
+else if(act==="setPassword"){const pw=$("newPassword").value;if(pw.length<6)return toast("密码至少6位");const{error}=await sb.auth.updateUser({password:pw});toast(error?"设置失败："+error.message:"注册完成，已登录");if(!error){toast("注册完成");setTimeout(()=>location.reload(),600)}}
 else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送");if(!error){let n=60;const b=$("sendCodeBtn");b.disabled=true;const t=setInterval(()=>{b.textContent=n+"秒后重发";if(--n<0){clearInterval(t);b.disabled=false;b.textContent="发验证码"}},1000)}}
 else if(act==="codeLogin"){const{error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.trim(),type:"email"});toast(error?"验证失败："+error.message:"验证成功，设置密码完成注册");if(!error){$("setPwBox").classList.remove("hidden");loadAll()}}
 else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
