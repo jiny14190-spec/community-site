@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>猫窝社区｜好困cc的小社区</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f172a;color:#e2e8f0}
+header{position:sticky;top:0;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;z-index:9}
+h1{font-size:20px;margin:0}h1 span{color:#facc15}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-bottom:14px}
+input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:15px;margin:6px 0}
+textarea{min-height:90px;resize:vertical}
+button{background:#facc15;color:#111827;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px}
+button.ghost{background:transparent;color:#94a3b8;border:1px solid #334155}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+.meta{color:#94a3b8;font-size:13px}.post p{white-space:pre-wrap;line-height:1.6;margin:8px 0}
+.like{background:transparent;border:1px solid #334155;color:#e2e8f0;padding:6px 12px;border-radius:999px;font-weight:400}
+#msg{color:#facc15;min-height:20px;font-size:14px}
+.hidden{display:none}
+</style></head><body>
+<header><h1>🐱 猫窝<span>社区</span></h1><div id="userBox" class="meta"></div></header>
+<main>
+<div id="msg"></div>
+<section id="authCard" class="card">
+<h3 style="margin-top:0">邮箱验证码登录</h3>
+<div class="row"><input id="email" type="email" placeholder="你的邮箱"><button id="sendBtn">发验证码</button></div>
+<div class="row"><input id="code" inputmode="numeric" placeholder="6位验证码"><button id="loginBtn">登录</button></div>
+<p class="meta">没注册过也没关系，验证码登录自动建号。</p>
+</section>
+<section id="postCard" class="card hidden">
+<textarea id="content" maxlength="500" placeholder="说点什么…（500字内）"></textarea>
+<button id="postBtn">发布</button>
+</section>
+<div id="feed"></div>
+</main>
+<script>
+const SUPABASE_URL="https://zwwnoixrvdhgglhwxufs.supabase.co", SUPABASE_ANON="sb_publishable_Dn1p_6P0R_1o7mBw4lS8LQ_Du9dI6vC";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
+const $=id=>document.getElementById(id);
+let user=null;
+function msg(t){$("msg").textContent=t}
+$("sendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return msg("先填邮箱");
+$("sendBtn").disabled=true;const{error}=await sb.auth.signInWithOtp({email});
+$("sendBtn").disabled=false;msg(error?("发送失败："+error.message):"验证码已发到邮箱，查收一下");};
+$("loginBtn").onclick=async()=>{const email=$("email").value.trim(),token=$("code").value.trim();
+const{error}=await sb.auth.verifyOtp({email,token,type:"email"});
+msg(error?("登录失败："+error.message):"登录成功");if(!error)refresh();};
+async function refresh(){const{data}=await sb.auth.getSession();user=data.session?.user||null;
+$("authCard").classList.toggle("hidden",!!user);$("postCard").classList.toggle("hidden",!user);
+$("userBox").innerHTML=user?`${user.email} <button class="ghost" onclick="logout()">退出</button>`:"未登录";load();}
+async function logout(){await sb.auth.signOut();refresh()}
+$("postBtn").onclick=async()=>{const content=$("content").value.trim();if(!content)return;
+const{error}=await sb.from("posts").insert({content,author_email:user.email});
+if(error)msg("发布失败："+error.message);else{$("content").value="";msg("发布成功");load();}};
+async function load(){const{data,error}=await sb.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+if(error){$("feed").innerHTML='<div class="card">加载失败：'+error.message+'</div>';return}
+$("feed").innerHTML=data.length?data.map(p=>`<article class="card post">
+<div class="meta">${p.author_email} · ${new Date(p.created_at).toLocaleString("zh-CN")}</div>
+<p></p><button class="like" onclick="like(${p.id},${p.likes})">❤️ ${p.likes}</button></article>`).join("")
+:'<div class="card">还没有帖子，来发第一条吧</div>';
+document.querySelectorAll(".post p").forEach((el,i)=>el.textContent=data[i].content);}
+async function like(id,n){if(!user)return msg("登录后才能点赞");
+const{error}=await sb.from("posts").update({likes:n+1}).eq("id",id);if(!error)load();}
+refresh();
+</script></body></html>
