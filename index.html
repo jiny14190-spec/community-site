@@ -154,6 +154,30 @@ button{white-space:nowrap}
  input,textarea,select{font-size:16px}
 }
 @media(min-width:981px){.bottomnav{display:none}}
+
+/* ===== v2 editorial motion ===== */
+:root{--ease:cubic-bezier(.33,0,0,1)}
+.card,.post,section[data-page]{animation:rise2 .667s var(--ease) both}
+@keyframes rise2{from{opacity:0;transform:translateY(44px)}to{opacity:1;transform:none}}
+.hero{background:#16150f;border-radius:0;padding:56px 44px 40px}
+.hero h1{font-size:clamp(56px,7.2vw,108px);line-height:.98}
+.hero h1 .line{display:block;overflow:hidden}
+.hero h1 .line span{display:block;animation:maskUp .8s var(--ease) both}
+.hero h1 .line:nth-child(2) span{animation-delay:.09s;color:#ff4d00}
+@keyframes maskUp{from{transform:translateY(110%)}to{transform:none}}
+.card{border-radius:0;border:1px solid #16150f22;box-shadow:none}
+.post{border-left:3px solid transparent;transition:transform .667s var(--ease),border-color .3s,background .3s}
+.post:hover{transform:translateX(6px);border-left-color:#ff4d00;background:#fffdf8}
+button.primary{position:relative;z-index:0}
+button.primary::before{content:"";position:absolute;inset:0;background:#16150f;border-radius:inherit;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease);z-index:-1}
+button.primary:hover::before{transform:scaleX(1)}
+.navbtn .idx{font-family:ui-monospace,monospace;font-size:10px;color:#ff4d00;margin-right:8px;letter-spacing:.1em}
+h2::before{content:"—— ";color:#ff4d00;font-size:.7em;vertical-align:middle}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .667s var(--ease),transform .667s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+#cursor{position:fixed;width:12px;height:12px;border-radius:50%;background:#ff4d00;pointer-events:none;z-index:99;transform:translate(-50%,-50%);transition:width .25s,height .25s,opacity .25s;mix-blend-mode:multiply;opacity:0}
+@media(pointer:coarse){#cursor{display:none}}
+@media(max-width:980px){.hero{padding:38px 24px 30px}.hero h1{font-size:54px}}
 </style></head><body>
 <header><div class="bar"><div class="logo">LOOP<span>.</span></div><div class="search"><input id="globalSearch" placeholder="搜索帖子、标签、用户…"></div><div style="flex:1"></div><span id="userBox" class="muted"></span><button class="primary" data-act="go" data-view="compose">＋ 发帖</button></div></header>
 <div class="layout">
@@ -167,7 +191,7 @@ button{white-space:nowrap}
 </div>
 
 <section data-page="home">
-<div class="card hero"><div class="kicker"><span>Community — Est. 2026</span><b>● Live</b></div><h1>连接<br>每一种<em>热爱</em></h1><p>分享作品、观点与日常，和同频的人相遇。这里没有算法，只有真人。</p><div id="heroStats"></div></div><div class="marquee"><div>LOOP COMMUNITY ✦ SHARE ✦ CREATE ✦ CONNECT ✦ 夏日港湾 ✦ LOOP COMMUNITY ✦ SHARE ✦ CREATE ✦ CONNECT ✦ 夏日港湾 ✦&nbsp;</div></div>
+<div class="card hero"><div class="kicker"><span>Community — Est. 2026</span><b>● Live</b></div><h1><span class='line'><span>连接</span></span><span class='line'><span>每一种<em>热爱</em></span></span></h1><p>分享作品、观点与日常，和同频的人相遇。这里没有算法，只有真人。</p><div id="heroStats"></div></div><div class="marquee"><div>LOOP COMMUNITY ✦ SHARE ✦ CREATE ✦ CONNECT ✦ 夏日港湾 ✦ LOOP COMMUNITY ✦ SHARE ✦ CREATE ✦ CONNECT ✦ 夏日港湾 ✦&nbsp;</div></div>
 <div class="card"><div class="row"><select id="sortSel"><option value="new">最新</option><option value="hot">最热</option><option value="liked">点赞最多</option></select><input id="feedSearch" placeholder="在本页搜索…"></div><div class="chips" id="boardChips"></div></div>
 <div id="feed"></div>
 </section>
@@ -619,4 +643,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  const r=b.getBoundingClientRect(),i=document.createElement("i"),d=Math.max(r.width,r.height);
  i.style.cssText=`left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px;width:${d}px;height:${d}px`;
  b.classList.add("ripple");b.appendChild(i);setTimeout(()=>i.remove(),650);});
+
+/* v2: nav index, scroll reveal, cursor */
+document.querySelectorAll("nav .navbtn").forEach((b,i)=>{const s=document.createElement("span");s.className="idx";s.textContent=String(i+1).padStart(2,"0");b.prepend(s)});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
+function watchReveal(){document.querySelectorAll(".post,.card").forEach(el=>{if(!el.dataset.rv){el.dataset.rv=1;el.classList.add("reveal");io.observe(el)}})}
+new MutationObserver(()=>watchReveal()).observe(document.body,{childList:true,subtree:true});watchReveal();
+const cur=document.createElement("div");cur.id="cursor";document.body.appendChild(cur);
+addEventListener("mousemove",e=>{cur.style.opacity=1;cur.style.left=e.clientX+"px";cur.style.top=e.clientY+"px";
+ const hot=e.target.closest("button,a,.chip,.post");cur.style.width=hot?"44px":"12px";cur.style.height=hot?"44px":"12px";});
 </script></body></html>
