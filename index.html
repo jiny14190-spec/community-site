@@ -290,7 +290,7 @@ try{const j=JSON.parse(p.content);if(j&&j.v===2){title=j.title||title;body=j.bod
 return{...p,title:title||body.slice(0,28)||"无标题",body,board:bd,tags:Array.isArray(tags)?tags:[],media,type}}
 async function q(promise,fallback=[]){const{data,error}=await promise;if(error){console.warn(error.message);return fallback}return data||fallback}
 async function loadAll(){try{renderNav()}catch(e){}
-const session=window._loopSession||await authReady;user=session?.user||null;
+const session=window._loopSession||(await sb.auth.getSession()).data.session;user=session?.user||null;
 const _h={apikey:"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL",Authorization:"Bearer "+(session?.access_token||"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL")};
 const _f=async(u)=>{try{const r=await fetch("https://zwwnoixrvdhgglhwxufs.supabase.co/rest/v1/"+u,{headers:_h});return r.ok?await r.json():[]}catch(e){return[]}};
 [posts,comments,profiles,announcements]=await Promise.all([_f("posts?select=*&order=created_at.desc&limit=100"),_f("comments?select=*&order=created_at.asc&limit=500"),_f("profiles?select=*&limit=200"),_f("announcements?select=*&order=created_at.desc&limit=50")]);
