@@ -129,7 +129,7 @@ $("authCard").classList.toggle("hidden",!!user);
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
 function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
 const media=p.media?(p.type==="video"||/\.(mp4|webm)(\?|$)/i.test(p.media)?`<video class="media" controls src="${esc(p.media)}"></video>`:`<img class="media" src="${esc(p.media)}" alt="">`):"";
-return`<article class="card post" id="post-${p.id}"><div class="meta"><span class="avatar">${esc(avatarOf(p.author_email))}</span><b>${esc(nameOf(p.author_email))}</b><span>${esc(p.author_email||"")}</span><span>${new Date(p.created_at).toLocaleString("zh-CN")}</span><span class="chip">${esc(p.board)}</span>${p.status!=="published"?'<span class="chip">已隐藏</span>':""}</div>
+return`<article class="card post" id="post-${p.id}"><div class="meta"><span class="avatar">${esc(avatarOf(p.author_email))}</span><b>${esc(nameOf(p.author_email))}</b><span>${new Date(p.created_at).toLocaleString("zh-CN")}</span><span class="chip">${esc(p.board)}</span>${p.status!=="published"?'<span class="chip">已隐藏</span>':""}</div>
 <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>${media}<div>${p.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}</div>
 <div class="meta" style="margin:10px 0">👁 ${p.views||0} · 💬 ${cs.length} · ↗ ${p.shares||0}</div>
 <div class="actions">
