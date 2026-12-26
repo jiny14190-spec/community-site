@@ -660,7 +660,7 @@ async function harborMatch(){harborOnline();
 }
 function startHarborPoll(){
  clearInterval(harborPoll);
- harborPoll=setInterval(async()=>{
+ if(harborPoll)return;harborPoll=setInterval(async()=>{
   if(!user)return;
   if(!harborRoom){let data;try{const rows=await apiFetch("match_queue?select=*&email=eq."+encodeURIComponent(user.email));data=rows&&rows[0]}catch(e){}
    if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
