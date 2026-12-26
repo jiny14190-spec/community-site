@@ -218,7 +218,7 @@ section[data-page]{animation:pageIn .35s ease both}
 <div id="authCard" class="card hidden">
 <h2>登录 / 注册</h2><p class="muted">验证码登录，或密码登录。</p>
 <input id="email" type="email" placeholder="邮箱"><input id="password" type="password" placeholder="密码（至少6位）">
-<button class="primary" data-act="signin" style="width:100%">密码登录</button>
+<div class="row"><button class="primary" data-act="signup">注册</button><button class="primary" data-act="signin">密码登录</button></div>
 <div class="row"><button class="ghost" data-act="sendCode">发验证码</button><input id="code" inputmode="numeric" placeholder="验证码"><button class="ghost fit" data-act="codeLogin">验证码登录</button></div>
 <p id="authMsg" class="muted"></p>
 </div>
@@ -382,9 +382,9 @@ try{
 if(act==="go"){view=el.dataset.view;if(["compose","messages","notifications","profile"].includes(view)&&needLogin())return;renderAll();if(view==="harbor")setTimeout(initHarbor,60);window.scrollTo({top:0,behavior:"smooth"})}
 else if(act==="board"||act==="boardGo"){board=el.dataset.board;view="home";renderAll()}
 else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedSearch").value=query;view="home";renderAll()}
-else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
+else if(act==="signup"||(act==="signin"||act==="signup")){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
 const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
-toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
+toast(data.session?"登录成功":"注册成功，请登录");window._loopSession=data.session;await loadAll()}
 else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送")}
 else if(act==="codeLogin"){const em=$("email").value.trim(),tk=$("code").value.trim();let r=await sb.auth.verifyOtp({email:em,token:tk,type:"email"});$("authMsg").textContent=r.error?"登录失败："+r.error.message:"登录成功";toast(r.error?"登录失败":"登录成功");if(!r.error){window._loopSession=r.data.session;await loadAll()}}
 else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
