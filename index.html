@@ -205,10 +205,13 @@ button,.chip,.navbtn,.bottomnav{border-radius:999px!important}
 <nav id="sideNav"></nav>
 <main>
 <div id="authCard" class="card hidden">
-<h2>登录 / 注册</h2><p class="muted">邮箱+密码直接注册，或用邮箱验证码登录。</p>
-<input id="email" type="email" placeholder="邮箱"><input id="password" type="password" placeholder="密码（注册/密码登录时填，至少6位）">
-<div class="row"><button class="primary" data-act="signup">注册</button><button data-act="signin">密码登录</button></div>
-<div class="row"><button class="ghost" data-act="sendCode">发验证码</button><input id="code" inputmode="numeric" placeholder="6位验证码"><button class="ghost fit" data-act="codeLogin">验证码登录</button></div>
+<h2>登录 / 注册</h2><p class="muted">① 填邮箱发验证码 → ② 输入验证码 → ③ 设置密码完成。</p>
+<input id="email" type="email" placeholder="邮箱">
+<div class="row"><button class="primary" data-act="sendCode" id="sendCodeBtn">发验证码</button><input id="code" inputmode="numeric" placeholder="验证码"></div>
+<button class="primary" data-act="codeLogin" style="width:100%">验证并继续</button>
+<div id="setPwBox" class="hidden"><input id="newPassword" type="password" placeholder="设置密码（至少6位）"><button class="primary" data-act="setPassword" style="width:100%">设置密码，完成注册</button></div>
+<details style="margin-top:14px"><summary class="muted" style="cursor:pointer">已有密码？密码登录</summary>
+<input id="password" type="password" placeholder="密码"><button data-act="signin" style="width:100%">密码登录</button></details>
 </div>
 
 <section data-page="home">
@@ -297,7 +300,7 @@ function renderNav(){const unread=notifications.filter(n=>!n.is_read).length;
 const html=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" data-act="go" data-view="${v}">${t}${v==="notifications"&&unread?" ("+unread+")":""}</button>`).join("");
 $("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
 document.querySelectorAll("[data-page]").forEach(s=>s.classList.toggle("hidden",s.dataset.page!==view));
-$("authCard").classList.toggle("hidden",!!user);
+$("authCard").classList.toggle("hidden",!!user&&$("setPwBox").classList.contains("hidden"));
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
 function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
 const media=p.media?(p.type==="video"||/\.(mp4|webm)(\?|$)/i.test(p.media)?`<video class="media" controls src="${esc(p.media)}"></video>`:`<img class="media" src="${esc(p.media)}" alt="">`):"";
@@ -373,8 +376,9 @@ else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedS
 else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
 const fn=act==="signup"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});const{data,error}=await fn;if(error)return toast(error.message);
 toast(data.session?"登录成功":"注册成功，请登录");await loadAll()}
-else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送")}
-else if(act==="codeLogin"){const{error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.trim(),type:"email"});toast(error?"登录失败："+error.message:"登录成功");if(!error)loadAll()}
+else if(act==="setPassword"){const pw=$("newPassword").value;if(pw.length<6)return toast("密码至少6位");const{error}=await sb.auth.updateUser({password:pw});toast(error?"设置失败："+error.message:"注册完成，已登录");if(!error){$("setPwBox").classList.add("hidden");loadAll()}}
+else if(act==="sendCode"){const email=$("email").value.trim();if(!email)return toast("先填邮箱");const{error}=await sb.auth.signInWithOtp({email});toast(error?"发送失败："+error.message:"验证码已发送");if(!error){let n=60;const b=$("sendCodeBtn");b.disabled=true;const t=setInterval(()=>{b.textContent=n+"秒后重发";if(--n<0){clearInterval(t);b.disabled=false;b.textContent="发验证码"}},1000)}}
+else if(act==="codeLogin"){const{error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.trim(),type:"email"});toast(error?"验证失败："+error.message:"验证成功，设置密码完成注册");if(!error){$("setPwBox").classList.remove("hidden");loadAll()}}
 else if(act==="logout"){await sb.auth.signOut();user=null;profile=null;view="home";loadAll()}
 else if(act==="saveDraft"){if(needLogin())return;const{error}=await sb.from("drafts").insert({user_id:user.id,title:$("postTitle").value,body:$("postBody").value,board:$("postBoard").value,tags:$("postTags").value,media_url:$("mediaUrl").value});toast(error?error.message:"草稿已保存");loadAll()}
 else if(act==="loadDraft"){const d=drafts.find(x=>x.id===id);if(d){$("postTitle").value=d.title||"";$("postBody").value=d.body||"";$("postBoard").value=d.board||"综合";$("postTags").value=d.tags||"";$("mediaUrl").value=d.media_url||"";toast("草稿已载入")}}
