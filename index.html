@@ -5,7 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <title>LOOP 社区｜连接每一种热爱</title>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" integrity="sha384-sswy/fskVqlKgAPomlHiO13oYoOHIdx4y/lsMDp/rQ3loCXIcRpV4U4rp2TVCqKj" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#111827}
 a{color:#4f46e5}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;background:#111827;color:#fff;font-weight:650}
@@ -275,7 +275,7 @@ section[data-page]{animation:pageIn .35s ease both}
 <div class="bottomnav" id="bottomNav"></div><div id="toast"></div>
 <script>
 const SUPABASE_URL="https://zwwnoixrvdhgglhwxufs.supabase.co",SUPABASE_ANON="sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL";
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'loop-auth',lock:async(n,t,fn)=>fn()}});let authReady=new Promise(res=>{sb.auth.onAuthStateChange((e,session)=>{if(e==='INITIAL_SESSION'||e==='SIGNED_IN')res(session)});setTimeout(()=>res(null),4000)});
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'loop-auth'}});let authReady=new Promise(res=>{sb.auth.onAuthStateChange((e,session)=>{if(e==='INITIAL_SESSION'||e==='SIGNED_IN')res(session)});setTimeout(()=>res(null),4000)});
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BOARDS=["综合","科技","设计","生活","学习","职场","影视","游戏"],BANNED=["赌博网站","代开发票","刷单返利","色情直播"];
 let user=null,profile=null,posts=[],comments=[],likes=new Set(),bookmarks=new Set(),follows=new Set(),profiles=[],announcements=[],notifications=[],messages=[],reports=[],drafts=[],view="home",board="全部",query="",chatWith="";
