@@ -391,7 +391,7 @@ else if(act==="board"||act==="boardGo"){board=el.dataset.board;view="home";rende
 else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedSearch").value=query;view="home";renderAll()}
 else if(act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
 try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_ANON,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.msg||"登录失败");window._loopSession=d;localStorage.setItem("loop-session",JSON.stringify(d));localStorage.setItem("loop-auth",JSON.stringify(d));toast("登录成功");await loadAll()}catch(e){toast(e.message)}}
-else if(act==="signup"){toast("请用注册页")}window._loopSession=data.session;await loadAll()}
+else if(act==="signup"){toast("请用注册页")}
 else if(act==="tabLogin"){$("loginPane").classList.remove("hidden");$("registerPane").classList.add("hidden");$("tabLogin").className="primary";$("tabRegister").className="ghost"}
 else if(act==="tabRegister"){$("registerPane").classList.remove("hidden");$("loginPane").classList.add("hidden");$("tabRegister").className="primary";$("tabLogin").className="ghost"}
 else if(act==="regSendCode"){const email=$("regEmail").value.trim();if(!email)return toast("先填邮箱");if(window._cd&&Date.now()<window._cd)return toast("刚发过，等"+Math.ceil((window._cd-Date.now())/1000)+"秒");window._cd=Date.now()+60000;const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});$("authMsg").textContent=error?"未注册请先注册："+error.message:"验证码已发送，只用最新一封";toast(error?"发送失败":"验证码已发送")}
