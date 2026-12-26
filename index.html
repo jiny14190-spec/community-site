@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https://zwwnoixrvdhgglhwxufs.supabase.co wss://zwwnoixrvdhgglhwxufs.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
 <meta name="referrer" content="no-referrer">
 <title>LOOP 社区｜连接每一种热爱</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js" integrity="sha384-sswy/fskVqlKgAPomlHiO13oYoOHIdx4y/lsMDp/rQ3loCXIcRpV4U4rp2TVCqKj" crossorigin="anonymous"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#111827}
@@ -30,6 +31,16 @@ nav{position:sticky;top:82px;height:max-content}.navbtn{display:flex;width:100%;
 .contact{padding:11px;border-radius:13px;cursor:pointer}.contact:hover,.contact.active{background:#eef2ff}
 aside{position:sticky;top:82px;height:max-content}.ann{border-left:4px solid #6366f1;padding-left:11px;margin:13px 0}
 .bottomnav{display:none}
+#harborWrap{position:relative;border-radius:18px;overflow:hidden;background:#2f7fe0}
+#harborCanvas{height:480px}#harborCanvas canvas{display:block;width:100%;height:100%}
+#harborBubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hbubble{position:absolute;max-width:62%;padding:11px 15px;border-radius:19px;font-size:15px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:pop .35s cubic-bezier(.2,1.6,.4,1);transition:opacity .8s,transform .8s;word-break:break-word}
+.hbubble.mine{right:16px;background:linear-gradient(135deg,#6366f1,#06b6d4);color:#fff;border-bottom-right-radius:5px}
+.hbubble.theirs{left:16px;background:rgba(255,255,255,.96);color:#111827;border-bottom-left-radius:5px}
+.hbubble.fade{opacity:0;transform:translateY(-16px) scale(.94)}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(14px)}to{opacity:1;transform:scale(1)}}
+#harborMood{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.38);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;backdrop-filter:blur(6px)}
+@media(max-width:980px){#harborCanvas{height:430px}}
 @media(max-width:980px){.layout{grid-template-columns:1fr}nav,aside{display:none}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);border-top:1px solid #e5e7eb;z-index:30;padding:7px}.bottomnav button{flex:1;background:transparent;color:#4b5563;font-size:12px;padding:8px 2px}.bottomnav button.active{color:#4f46e5}.bar .search{display:none}.hero h1{font-size:27px}.grid2{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="bar"><div class="logo">LOOP<span>.</span></div><div class="search"><input id="globalSearch" placeholder="搜索帖子、标签、用户…"></div><div style="flex:1"></div><span id="userBox" class="muted"></span><button class="primary" data-act="go" data-view="compose">＋ 发帖</button></div></header>
@@ -61,6 +72,10 @@ aside{position:sticky;top:82px;height:max-content}.ann{border-left:4px solid #63
 <div class="row"><button class="ghost" data-act="saveDraft">保存草稿</button><button class="primary" data-act="publish">发布</button></div>
 </div><div class="card"><h3>我的草稿</h3><div id="draftList"></div></div></section>
 
+<section data-page="harbor" class="hidden"><div class="card"><h2>⛵ 夏日港湾 · 匹配交流</h2><p class="muted" id="harborStatus">随机匹配一位旅人，在港湾边聊天。拖动旋转视角，每聊一句，风景都会变。</p>
+<div id="harborWrap"><div id="harborCanvas"></div><div id="harborMood">🌊 夏日晴空</div><div id="harborBubbles"></div></div>
+<div class="row" style="margin-top:12px"><button class="primary fit" data-act="harborMatch">开始匹配</button><input id="harborInput" maxlength="300" placeholder="说点什么…（气泡 5 秒后消失）"><button class="primary fit" data-act="harborSend">发送</button><button class="ghost fit" data-act="harborLeave">离开</button></div>
+</div></section>
 <section data-page="messages" class="hidden"><div class="card"><h2>私信</h2><div class="grid2"><div id="contactList"></div><div><div id="chatBox" style="min-height:260px"></div><div class="row"><input id="chatInput" placeholder="输入消息…"><button class="primary fit" data-act="sendMsg">发送</button></div></div></div></div></section>
 <section data-page="notifications" class="hidden"><div class="card"><div class="row"><h2 style="flex:1">通知</h2><button class="ghost fit" data-act="readAll">全部已读</button></div><div id="notifList"></div></div></section>
 
@@ -86,7 +101,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BOARDS=["综合","科技","设计","生活","学习","职场","影视","游戏"],BANNED=["赌博网站","代开发票","刷单返利","色情直播"];
 let user=null,profile=null,posts=[],comments=[],likes=new Set(),bookmarks=new Set(),follows=new Set(),profiles=[],announcements=[],notifications=[],messages=[],reports=[],drafts=[],view="home",board="全部",query="",chatWith="";
-const NAV=[["home","⌂ 首页"],["discover","◎ 发现"],["compose","＋ 发帖"],["messages","✉ 私信"],["notifications","🔔 通知"],["profile","◉ 我的"],["admin","⚙ 管理"]];
+const NAV=[["home","⌂ 首页"],["discover","◎ 发现"],["compose","＋ 发帖"],["harbor","⛵ 夏日港湾"],["messages","✉ 私信"],["notifications","🔔 通知"],["profile","◉ 我的"],["admin","⚙ 管理"]];
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)}
 function needLogin(){if(user)return false;toast("请先登录");$("authCard").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});return true}
 function isAdmin(){return !!user&&(profile?.role==="admin"||user.email==="jiny14190@gmail.com")}
@@ -195,7 +210,7 @@ const{error}=await sb.storage.from("media").upload(path,f);if(error)throw error;
 const{data}=sb.storage.from("media").getPublicUrl(path);return{url:data.publicUrl,type:f.type.startsWith("video")?"video":"image"}}
 document.addEventListener("click",async e=>{const el=e.target.closest("[data-act]");if(!el)return;const act=el.dataset.act,id=+el.dataset.id;
 try{
-if(act==="go"){view=el.dataset.view;if(["compose","messages","notifications","profile"].includes(view)&&needLogin())return;renderAll();window.scrollTo({top:0,behavior:"smooth"})}
+if(act==="go"){view=el.dataset.view;if(["compose","messages","notifications","profile"].includes(view)&&needLogin())return;renderAll();if(view==="harbor")setTimeout(initHarbor,60);window.scrollTo({top:0,behavior:"smooth"})}
 else if(act==="board"||act==="boardGo"){board=el.dataset.board;view="home";renderAll()}
 else if(act==="tag"){query=el.dataset.tag;$("globalSearch").value=query;$("feedSearch").value=query;view="home";renderAll()}
 else if(act==="signup"||act==="signin"){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return toast("填邮箱和至少6位密码");
@@ -232,6 +247,9 @@ else if(act==="chat"){if(needLogin())return;chatWith=el.dataset.email;view="mess
 else if(act==="sendMsg"){if(needLogin()||!chatWith)return;const content=$("chatInput").value.trim();if(!content)return;
 const{error}=await sb.from("messages").insert({sender_email:user.email,receiver_email:chatWith,content});if(error)return toast(error.message);
 await notify(chatWith,"message","收到一条私信",content);$("chatInput").value="";loadAll()}
+else if(act==="harborMatch")harborMatch();
+else if(act==="harborSend")harborSend();
+else if(act==="harborLeave")harborLeave();
 else if(act==="readAll"){await sb.from("notifications").update({is_read:true}).eq("user_email",user.email);loadAll()}
 else if(act==="report"){if(needLogin())return;const reason=prompt("举报原因","垃圾广告");if(!reason)return;const{error}=await sb.from("reports").insert({post_id:id,reporter_email:user.email,reason});toast(error?error.message:"举报已提交，管理员会处理")}
 else if(act==="deletePost"){if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="再点一次确认删除";toast("再点一次确认删除");return}const{error}=await sb.from("posts").delete().eq("id",id);toast(error?error.message:"已删除");loadAll()}
@@ -250,4 +268,150 @@ $("mediaFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL
 sb.auth.onAuthStateChange(()=>loadAll());
 loadAll().then(()=>{if(location.hash.startsWith("#post-"))document.querySelector(location.hash)?.scrollIntoView()});
 setInterval(()=>{if(user&&["messages","notifications"].includes(view))loadAll()},30000);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.activeElement&&document.activeElement.id==="harborInput")harborSend()});
+// ===== 夏日港湾 · 匹配交流 =====
+let harborInit=false,harborRoom=null,harborPartner=null,harborPoll=null,harborLastId=0,sceneMood=0;
+const MOODS=[
+ {sky:0x2f7fe0,fog:0x9fd4ff,water:0x0aa6c8,sun:0xffffff,sunI:1.15,amb:.75,name:"夏日晴空"},
+ {sky:0xff8c5a,fog:0xffc49a,water:0x1b7fa8,sun:0xffb37a,sunI:1.0,amb:.6,name:"港湾黄昏"},
+ {sky:0x14264d,fog:0x27406e,water:0x0b4a6e,sun:0xbdd7ff,sunI:.45,amb:.38,name:"星夜港湾"},
+ {sky:0xffc2d4,fog:0xffe0ea,water:0x35b6c9,sun:0xffe6ee,sunI:1.0,amb:.7,name:"樱色清晨"},
+ {sky:0x5a7d9a,fog:0xa8bfd0,water:0x2a7d96,sun:0xdfeaf2,sunI:.6,amb:.55,name:"海雾微雨"}];
+let H=null;
+function initHarbor(){
+ if(harborInit||typeof THREE==="undefined")return;harborInit=true;
+ const box=$("harborCanvas");const renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;box.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(MOODS[0].sky);scene.fog=new THREE.Fog(MOODS[0].fog,60,180);
+ const camera=new THREE.PerspectiveCamera(55,1,.1,400);let theta=.25,phi=1.12,dist=42;
+ const amb=new THREE.AmbientLight(0xffffff,.75);scene.add(amb);
+ const sun=new THREE.DirectionalLight(0xffffff,1.15);sun.position.set(30,45,20);sun.castShadow=true;scene.add(sun);
+ const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+ const box3=(w,h,d,c,x,y,z,ry=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;scene.add(m);return m};
+ // 水面
+ const waterGeo=new THREE.PlaneGeometry(46,190,36,90);
+ const water=new THREE.Mesh(waterGeo,new THREE.MeshStandardMaterial({color:MOODS[0].water,roughness:.25,metalness:.1,flatShading:true,transparent:true,opacity:.94}));
+ water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);
+ const wpos=waterGeo.attributes.position,wbase=wpos.array.slice();
+ // 两岸码头与船屋
+ const wallC=[0x5a4632,0x6b543a,0x4a3a2c,0x77604a,0x54402e],roofC=[0x8a4a32,0x6e3a2a,0x9a5a3a,0x5a4a52];
+ for(const side of[-1,1]){
+  box3(16,2.2,190,0x9a948c,side*15.5,.6,0); // 码头
+  for(let i=0;i<15;i++){const z=-84+i*12+((i*37)%5)-2,x=side*(21+((i*13)%3)),w=8+((i*7)%3),h=5+((i*11)%4),d=9;
+   box3(w,h,d,wallC[i%5],x,h/2+1.4,z);
+   const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.6,4),M(roofC[i%4]));roof.position.set(x,h+2.7,z);roof.rotation.y=Math.PI/4;roof.scale.z=d/w;roof.castShadow=true;scene.add(roof);
+   // 窗户（朝水面）
+   for(let wy=0;wy<2;wy++)for(let wx=0;wx<3;wx++){const win=box3(.18,1.1,.9,0xffe9a8,x-side*(w/2+.05),2.6+wy*2.2,z-2.6+wx*2.6);win.material=new THREE.MeshBasicMaterial({color:0xffe9a8});}
+   box3(2.4,.25,3.4,0x7a5a3a,side*12.4,1.75,z+3); // 栈桥
+  }
+  // 路灯
+  for(let i=0;i<8;i++){const z=-77+i*22;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,4.6),M(0x333a42));pole.position.set(side*11.6,4,z);scene.add(pole);
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,10,10),new THREE.MeshBasicMaterial({color:0xfff2b8}));lamp.position.set(side*11.6,6.4,z);scene.add(lamp);}
+ }
+ // 远山
+ for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(26+((i*17)%18),20+((i*13)%12),6),M(i%2?0x2e7d4f:0x3a9159));m.position.set(-70+i*28,7,-118-((i*19)%16));scene.add(m);}
+ const m2=new THREE.Mesh(new THREE.ConeGeometry(40,26,6),M(0x2e7d4f));m2.position.set(66,8,96);scene.add(m2);
+ const m3=m2.clone();m3.position.set(-72,8,100);scene.add(m3);
+ // 云
+ const clouds=[];
+ for(let i=0;i<10;i++){const g=new THREE.Group();const cm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true,transparent:true,opacity:.95});
+  for(let j=0;j<5;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(2.4+((j*7)%3),8,7),cm);s.position.set(j*2.6-5,((j*3)%2)*.9,((j*5)%3)-1);s.scale.y=.62;g.add(s);}
+  g.position.set(-70+((i*29)%140),30+((i*11)%10),-95+((i*23)%150));scene.add(g);clouds.push(g);}
+ // 渔船
+ function makeBoat(hullC){const g=new THREE.Group();
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.3,8.6),M(hullC));hull.position.y=.65;hull.castShadow=true;g.add(hull);
+  const bow=new THREE.Mesh(new THREE.ConeGeometry(1.6,3.2,4),M(hullC));bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;bow.position.set(0,.65,5.6);bow.scale.y=1;g.add(bow);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.9,2.6),M(0xf4f6f8));cabin.position.set(0,2.2,.6);cabin.castShadow=true;g.add(cabin);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(2.26,.7,2.0),new THREE.MeshBasicMaterial({color:0x9fd8f2}));win.position.set(0,2.6,.6);g.add(win);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,4.6),M(0x6b543a));mast.position.set(0,3.4,2.8);g.add(mast);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0xffd76a}));lamp.position.set(0,5.6,2.8);g.add(lamp);
+  for(let i=0;i<3;i++){const crate=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),M([0xc98a4a,0x4a90b8,0xb85a4a][i]));crate.position.set(-.8+i*.8,1.8,-2.6);g.add(crate);}
+  scene.add(g);return g;}
+ const boat=makeBoat(0xf0f2f4);boat.position.set(0,.15,-40);
+ const moored=[makeBoat(0x3a6ea8),makeBoat(0xb84a3a),makeBoat(0x3a9a7a)];
+ moored[0].position.set(-9.6,.15,-26);moored[1].position.set(9.6,.15,8);moored[1].rotation.y=Math.PI;moored[2].position.set(-9.6,.15,38);
+ // 尾迹
+ const wakeGeo=new THREE.PlaneGeometry(3.4,15,1,10);const wake=new THREE.Mesh(wakeGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}));
+ wake.rotation.x=-Math.PI/2;wake.position.y=.08;scene.add(wake);
+ // 海鸥
+ const gulls=[];
+ for(let i=0;i<9;i++){const g=new THREE.Group();const wm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+  const w1=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),wm);w1.position.x=-.85;const w2=w1.clone();w2.position.x=.85;g.add(w1,w2);
+  g.userData={w1,w2,r:16+((i*13)%22),h:17+((i*7)%9),sp:.25+((i*3)%5)*.05,ph:i*1.3};scene.add(g);gulls.push(g);}
+ // 浮标
+ const buoys=[];for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.ConeGeometry(.55,1.3,8),M(i%2?0xe04a3a:0xf2b83a));b.position.set(i%2?6.5:-6.5,.5,-70+i*26);scene.add(b);buoys.push(b);}
+ H={renderer,scene,camera,water,wpos,wbase,boat,wake,gulls,clouds,buoys,sun,amb,box};
+ // 拖动旋转 + 缩放
+ let drag=null,pinch=0;
+ const el=renderer.domElement;el.style.touchAction="none";
+ el.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointermove",e=>{if(!drag)return;theta-=(e.clientX-drag.x)*.006;phi=Math.max(.55,Math.min(1.45,phi-(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY}});
+ el.addEventListener("pointerup",()=>drag=null);
+ el.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(20,Math.min(75,dist+e.deltaY*.04))},{passive:false});
+ el.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.max(20,Math.min(75,dist-(d-pinch)*.12));pinch=d;}},{passive:true});
+ el.addEventListener("touchend",()=>pinch=0);
+ function resize(){const w=box.clientWidth||600,h=box.clientHeight||420;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ resize();addEventListener("resize",resize);
+ const clock=new THREE.Clock();let boatDir=1;
+ (function anim(){requestAnimationFrame(anim);const t=clock.getElapsedTime();
+  if(view!=="harbor")return;
+  for(let i=0;i<wpos.count;i++){const x=wbase[i*3],y=wbase[i*3+1];wpos.setZ(i,Math.sin(x*.55+t*2.1)*.14+Math.cos(y*.32+t*1.6)*.14);}
+  wpos.needsUpdate=true;waterGeo.computeVertexNormals();
+  boat.position.z+=boatDir*.085;boat.position.x=Math.sin(t*.5)*1.6;boat.position.y=.15+Math.sin(t*2)*.09;boat.rotation.z=Math.sin(t*1.7)*.03;boat.rotation.y=boatDir>0?0:Math.PI;
+  if(boat.position.z>62)boatDir=-1;if(boat.position.z<-62)boatDir=1;
+  wake.position.set(boat.position.x,.08,boat.position.z-boatDir*10.5);wake.material.opacity=.32+Math.sin(t*3)*.08;
+  moored.forEach((b,i)=>{b.position.y=.15+Math.sin(t*1.8+i*2)*.07;b.rotation.z=Math.sin(t*1.4+i)*.02});
+  buoys.forEach((b,i)=>{b.position.y=.5+Math.sin(t*2.2+i*1.7)*.16;b.rotation.x=Math.sin(t*1.9+i)*.14});
+  gulls.forEach(g=>{const u=g.userData,a=t*u.sp+u.ph;g.position.set(Math.cos(a)*u.r,u.h+Math.sin(t+u.ph)*1.2,Math.sin(a)*u.r-8);g.rotation.y=-a;const f=Math.sin(t*7+u.ph)*.65;u.w1.rotation.z=f;u.w2.rotation.z=-f;});
+  clouds.forEach((c,i)=>{c.position.x+=.014+((i%3)*.005);if(c.position.x>95)c.position.x=-95;});
+  camera.position.set(Math.sin(theta)*Math.sin(phi)*dist,Math.cos(phi)*dist+4,Math.cos(theta)*Math.sin(phi)*dist);
+  camera.lookAt(0,2.4,0);renderer.render(scene,camera);})();
+}
+function shiftMood(){
+ sceneMood=(sceneMood+1)%MOODS.length;const m=MOODS[sceneMood];if(!H)return;
+ H.scene.background.set(m.sky);H.scene.fog.color.set(m.fog);H.water.material.color.set(m.water);
+ H.sun.color.set(m.sun);H.sun.intensity=m.sunI;H.amb.intensity=m.amb;
+ $("harborMood").textContent="🌊 "+m.name;
+}
+function bubble(text,mine){
+ const d=document.createElement("div");d.className="hbubble "+(mine?"mine":"theirs");d.textContent=text;
+ d.style.top=(12+Math.random()*34)+"%";$("harborBubbles").appendChild(d);
+ setTimeout(()=>d.classList.add("fade"),4300);setTimeout(()=>d.remove(),5100);
+}
+async function harborMatch(){
+ if(!user)return toast("先登录再匹配");
+ $("harborStatus").textContent="正在为你匹配同行的人…";
+ const {data,error}=await sb.rpc("match_me");
+ if(error)return toast("匹配失败："+error.message);
+ if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=0;
+  $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";
+  bubble("你好，一起看海吧 🌊",false);startHarborPoll();}
+ else{$("harborStatus").textContent="等待另一位旅人加入…（保持页面打开）";startHarborPoll();}
+}
+function startHarborPoll(){
+ clearInterval(harborPoll);
+ harborPoll=setInterval(async()=>{
+  if(!user)return;
+  if(!harborRoom){const {data}=await sb.from("match_queue").select("*").eq("email",user.email).maybeSingle();
+   if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=0;
+    $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";bubble("你好，一起看海吧 🌊",false);}return;}
+  const {data}=await sb.from("match_chat").select("*").eq("room",harborRoom).gt("id",harborLastId).order("id");
+  (data||[]).forEach(m=>{harborLastId=Math.max(harborLastId,m.id);
+   if(m.sender!==user.email){bubble(m.content,false);shiftMood();}});
+ },2000);
+}
+async function harborSend(){
+ const v=$("harborInput").value.trim();if(!v)return;
+ if(!harborRoom)return toast("先点开始匹配");
+ if(BANNED.some(w=>v.includes(w)))return toast("包含违规词");
+ $("harborInput").value="";bubble(v,true);shiftMood();
+ const {error}=await sb.from("match_chat").insert({room:harborRoom,sender:user.email,content:v.slice(0,300)});
+ if(error)toast("发送失败："+error.message);
+}
+async function harborLeave(){
+ clearInterval(harborPoll);harborRoom=null;harborPartner=null;
+ if(user)await sb.rpc("leave_match");
+ $("harborStatus").textContent="已离开匹配，港湾还在。";
+}
+
 </script></body></html>
