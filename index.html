@@ -216,9 +216,9 @@ section[data-page]{animation:pageIn .35s ease both}
 <nav id="sideNav"></nav>
 <main>
 <div id="authCard" class="card hidden">
-<h2>登录 / 注册</h2><p class="muted">邮箱+密码注册，或验证码登录。</p>
+<h2>登录 / 注册</h2><p class="muted">验证码登录，或密码登录。</p>
 <input id="email" type="email" placeholder="邮箱"><input id="password" type="password" placeholder="密码（至少6位）">
-<div class="row"><button class="primary" data-act="signup">注册</button><button data-act="signin">密码登录</button></div>
+<button class="primary" data-act="signin" style="width:100%">密码登录</button>
 <div class="row"><button class="ghost" data-act="sendCode">发验证码</button><input id="code" inputmode="numeric" placeholder="验证码"><button class="ghost fit" data-act="codeLogin">验证码登录</button></div>
 <p id="authMsg" class="muted"></p>
 </div>
