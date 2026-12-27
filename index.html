@@ -305,7 +305,7 @@ q(sb.from("messages").select("*").or(`sender_email.eq.${user.email},receiver_ema
 q(sb.from("reports").select("*").order("created_at",{ascending:false}).limit(100)),
 q(sb.from("drafts").select("*").eq("user_id",user.id).order("updated_at",{ascending:false}))]);
 likes=new Set(lk.map(x=>x.post_id));bookmarks=new Set(bk.map(x=>x.post_id));follows=new Set(fl.map(x=>x.following_email));notifications=nt;messages=ms;reports=rp;drafts=dr;
-profiles=await q(sb.from("profiles").select("*").limit(200),profiles);}else{profile=null;likes=new Set();bookmarks=new Set();follows=new Set();notifications=[];messages=[];reports=[];drafts=[]}
+profiles=await q(sb.from("profiles").select("*").limit(200),profiles);try{const _fl=await apiFetch("follows?select=follower_id,following_email");const _me=profiles.find(x=>x.email===user.email);window._followers=new Set(_fl.filter(x=>x.following_email===user.email).map(x=>{const pr=profiles.find(y=>y.id===x.follower_id);return pr?pr.email:""}))}catch(e){window._followers=new Set()}}else{profile=null;likes=new Set();bookmarks=new Set();follows=new Set();notifications=[];messages=[];reports=[];drafts=[]}
 renderAll();
 }
 async function ensureProfile(){let p=profiles.find(x=>x.id===user.id);
@@ -350,7 +350,7 @@ $("boardGrid").innerHTML=BOARDS.map(b=>`<div class="card" style="margin:0"><h3>$
 const ann=announcements.map(a=>`<div class="ann"><b>[${esc(a.type)}] ${esc(a.title)}</b><p class="muted">${esc(a.body)}</p></div>`).join("")||'<p class="muted">暂无公告</p>';
 $("annList").innerHTML=ann;$("sideAnn").innerHTML=ann;}
 function renderDrafts(){$("draftList").innerHTML=drafts.length?drafts.map(d=>`<div class="comment"><b>${esc(d.title||"无标题草稿")}</b> <span class="muted">${new Date(d.updated_at).toLocaleString("zh-CN")}</span><div class="row"><button class="ghost small" data-act="loadDraft" data-id="${d.id}">载入</button><button class="ghost small" data-act="deleteDraft" data-id="${d.id}">删除</button></div></div>`).join(""):'<p class="muted">暂无草稿</p>'}
-function renderMessages(){const emails=[...new Set(["jiny14190@gmail.com",...profiles.map(p=>p.email),...posts.map(p=>p.author_email),...messages.flatMap(m=>[m.sender_email,m.receiver_email])].filter(e=>e&&e!==user?.email))];
+function renderMessages(){const emails=[...new Set(messages.flatMap(m=>[m.sender_email,m.receiver_email]).filter(e=>e&&e!==user?.email))];
 if(!chatWith&&emails.length)chatWith=emails[0];
 $("contactList").innerHTML=emails.length?emails.map(e=>`<div class="contact ${e===chatWith?"active":""}" data-act="chat" data-email="${esc(e)}"><span class="avatar">${esc(avatarOf(e))}</span> <b>${esc(nameOf(e))}</b><div class="muted">${esc(e)}</div></div>`).join(""):'<p class="muted">暂无联系人，登录后从帖子作者处私信。</p>';
 const list=messages.filter(m=>(m.sender_email===user?.email&&m.receiver_email===chatWith)||(m.sender_email===chatWith&&m.receiver_email===user?.email));
@@ -426,8 +426,8 @@ else if(act==="follow"){if(needLogin())return;const email=el.dataset.email;
 if(follows.has(email))await sb.from("follows").delete().eq("follower_id",user.id).eq("following_email",email);
 else{await sb.from("follows").insert({follower_id:user.id,following_email:email});await notify(email,"follow","有人关注了你",nameOf(user.email)+" 关注了你")}loadAll()}
 else if(act==="chat"){if(needLogin())return;chatWith=el.dataset.email;view="messages";renderAll()}
-else if(act==="sendMsg"){if(needLogin()||!chatWith)return;const content=$("chatInput").value.trim();if(!content)return;
-const{error}=await sb.from("messages").insert({sender_email:user.email,receiver_email:chatWith,content});if(error)return toast(error.message);
+else if(act==="sendMsg"){if(needLogin()||!chatWith)return;if(!(follows.has(chatWith)&&(window._followers||new Set()).has(chatWith))&&chatWith!=="jiny14190@gmail.com"&&messages.filter(m=>m.sender_email===user.email&&m.receiver_email===chatWith).length>=1)return toast("没互相关注只能发一条");const content=$("chatInput").value.trim();if(!content)return;
+try{await apiFetch("messages","POST",{sender_email:user.email,receiver_email:chatWith,content})}catch(e){return toast("发送失败："+e.message)}
 await notify(chatWith,"message","收到一条私信",content);$("chatInput").value="";loadAll()}
 else if(act==="harborMatch")harborMatch();
 else if(act==="harborSend")harborSend();
