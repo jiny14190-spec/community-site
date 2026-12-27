@@ -316,6 +316,7 @@ function renderNav(){const unread=notifications.filter(n=>!n.is_read).length;
 const html=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" data-act="go" data-view="${v}">${t}${v==="notifications"&&unread?" ("+unread+")":""}</button>`).join("");
 $("sideNav").innerHTML=html;$("bottomNav").innerHTML=NAV.filter(([v])=>v!=="admin"||isAdmin()).map(([v,t])=>`<button class="${view===v?"active":""}" data-act="go" data-view="${v}">${t}</button>`).join("");
 document.querySelectorAll("[data-page]").forEach(s=>s.classList.toggle("hidden",s.dataset.page!==view));
+if(view==="harbor"&&user&&typeof startHarborBeat==="function")startHarborBeat();
 $("authCard").classList.toggle("hidden",!!user);
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
 function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
@@ -648,28 +649,29 @@ function bubble(text,mine){
  setTimeout(()=>d.classList.add("fade"),4300);setTimeout(()=>d.remove(),5100);
 }
 async function apiFetch(path,method="GET",body=null){const sess=JSON.parse(localStorage.getItem("loop-auth")||"{}");const tok=sess.access_token||window._loopSession?.access_token;const r=await fetch("https://zwwnoixrvdhgglhwxufs.supabase.co/rest/v1/"+path,{method,headers:{apikey:"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL",Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:body?JSON.stringify(body):null});if(!r.ok)throw new Error((await r.text()).slice(0,100));const t=await r.text();return t?JSON.parse(t):null}
-async function harborOnline(){try{const rows=await apiFetch("match_queue?select=email");$("harborOnline").textContent="当前在线匹配 "+(rows?rows.length:0)+" 人。"}catch(e){}}
-async function harborMatch(){harborOnline();
- if(!user)return toast("先登录再匹配");
- $("harborStatus").textContent="正在为你匹配同行的人…";
- let data;try{data=await apiFetch("rpc/match_me","POST",{})}catch(e){return toast("匹配失败："+e.message)}
- if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
-  $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";
-  startHarborPoll();}
- else{$("harborStatus").textContent="等待另一位旅人加入…（保持页面打开）";startHarborPoll();}
-}
-function startHarborPoll(){
- clearInterval(harborPoll);
- if(harborPoll)return;harborPoll=setInterval(async()=>{
-  if(!user)return;
-  if(!harborRoom){let data;try{const rows=await apiFetch("match_queue?select=*&email=eq."+encodeURIComponent(user.email));data=rows&&rows[0]}catch(e){}
-   if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();
-    $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";}return;}
+let harborBeat=null,harborOnlineN=0;
+async function harborHeartbeat(){if(!user)return;try{const d=await apiFetch("rpc/harbor_heartbeat","POST",{});harborOnlineN=d.online||0;
+ $("harborOnline").textContent=" 当前在线 "+harborOnlineN+" 人，等待匹配 "+(d.waiting||0)+" 人。";
+ if(harborRoom&&!d.room){harborRoom=null;harborPartner=null;$("harborStatus").textContent="对方已离开或离线，匹配结束。可以重新匹配在线的人。";}
+ else if(!harborRoom&&d.room){harborRoom=d.room;harborPartner=d.partner;harborLastId=Date.now();harborSeen.clear();
+  $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";startHarborPoll();}
+}catch(e){}}
+function startHarborBeat(){if(harborBeat)return;harborHeartbeat();harborBeat=setInterval(()=>{if(view==="harbor")harborHeartbeat()},5000)}
+async function harborMatch(){if(!user)return toast("先登录再匹配");
+ await harborHeartbeat();
+ if(harborOnlineN<2)return toast("现在没有其他在线的人，等有人在线再匹配");
+ $("harborStatus").textContent="正在为你匹配在线的人…";
+ let data;try{data=await apiFetch("rpc/match_me_v2","POST",{})}catch(e){return toast("匹配失败："+e.message)}
+ if(data&&data.room){harborRoom=data.room;harborPartner=data.partner;harborLastId=Date.now();harborSeen.clear();
+  $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";}
+ else{$("harborStatus").textContent="已进入等待，有在线的人点匹配就会配上…";}
+ startHarborPoll();}
+function startHarborPoll(){if(harborPoll)return;harborPoll=setInterval(async()=>{
+  if(!user||!harborRoom)return;
   let data;try{data=await apiFetch("match_chat?select=*&room=eq."+harborRoom+"&created_at=gt."+new Date(harborLastId).toISOString()+"&order=id")}catch(e){data=[]}
   (data||[]).forEach(m=>{if(harborSeen.has(m.id))return;harborSeen.add(m.id);harborLastId=Math.max(harborLastId,new Date(m.created_at).getTime());
    if(m.sender!==user.email){bubble(m.content,false);shiftMood();}});
- },2000);
-}
+ },2000);}
 async function harborSend(){
  const v=$("harborInput").value.trim();if(!v)return;
  if(!harborRoom)return toast("先点开始匹配");
@@ -678,8 +680,8 @@ async function harborSend(){
  try{await apiFetch("match_chat","POST",{room:harborRoom,sender:user.email,content:v.slice(0,300)})}catch(e){toast("发送失败："+e.message)}
 }
 async function harborLeave(){
- clearInterval(harborPoll);harborRoom=null;harborPartner=null;
- if(user)await sb.rpc("leave_match");
+ clearInterval(harborPoll);harborPoll=null;harborRoom=null;harborPartner=null;
+ if(user)try{await apiFetch("rpc/leave_match_v2","POST",{})}catch(e){}
  $("harborStatus").textContent="已离开匹配，港湾还在。";
 }
 
