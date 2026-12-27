@@ -252,7 +252,7 @@ section[data-page]{animation:pageIn .35s ease both}
 
 <section data-page="harbor" class="hidden"><div class="card"><h2>⛵ 夏日港湾 · 匹配交流</h2><p class="muted" id="harborStatus">随机匹配一位旅人，在港湾边聊天。</p><p class="muted" id="harborOnline"></p>
 <div id="harborWrap"><div id="harborCanvas"></div><div id="harborMood">🌊 夏日晴空</div><div id="harborBubbles"></div></div>
-<div class="row" style="margin-top:12px"><button class="primary fit" data-act="harborMatch">开始匹配</button><input id="harborInput" maxlength="300" placeholder="说点什么…（气泡 5 秒后消失）"><button class="primary fit" data-act="harborSend">发送</button><button class="ghost fit" data-act="harborLeave">离开</button></div>
+<div class="row" style="margin-top:12px"><button class="primary fit" data-act="harborMatch">开始匹配</button><input id="harborInput" maxlength="300" placeholder="说点什么…（气泡 5 秒后消失）"><button class="primary fit" data-act="harborSend">发送</button><button class="ghost fit" data-act="harborLeave">离开</button><button class="ghost fit" data-act="harborNext">换一个</button><button class="ghost fit" data-act="harborReport">举报</button><button class="ghost fit" data-act="harborBlock">拉黑</button></div>
 </div></section>
 <section data-page="messages" class="hidden"><div class="card"><h2>私信</h2><div class="grid2"><div id="contactList"></div><div><div id="chatBox" style="min-height:260px"></div><div class="row"><input id="chatInput" placeholder="输入消息…"><button class="primary fit" data-act="sendMsg">发送</button></div></div></div></div></section>
 <section data-page="notifications" class="hidden"><div class="card"><div class="row"><h2 style="flex:1">通知</h2><button class="ghost fit" data-act="readAll">全部已读</button></div><div id="notifList"></div></div></section>
@@ -293,7 +293,7 @@ async function loadAll(){try{renderNav()}catch(e){}
 const session=window._loopSession||(await sb.auth.getSession()).data.session;user=session?.user||null;
 const _h={apikey:"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL",Authorization:"Bearer "+(session?.access_token||"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL")};
 const _f=async(u)=>{try{const r=await fetch("https://zwwnoixrvdhgglhwxufs.supabase.co/rest/v1/"+u,{headers:_h});return r.ok?await r.json():[]}catch(e){return[]}};
-[posts,comments,profiles,announcements]=await Promise.all([_f("posts?select=*&order=created_at.desc&limit=100"),_f("comments?select=*&order=created_at.asc&limit=500"),_f("profiles?select=*&limit=200"),_f("announcements?select=*&order=created_at.desc&limit=50")]);
+[posts,comments,profiles,announcements]=await Promise.all([_f("posts?select=id,title,content,board,tags,media_url,media_type,status,views,shares,likes,created_at,author_name"+(session?",author_email,author_id":"")+"&order=created_at.desc&limit=100"),_f("comments?select=id,post_id,content,created_at,author_name"+(session?",author_email,author_id":"")+"&order=created_at.asc&limit=500"),_f("profiles?select=id,nickname,bio,avatar,role"+(session?",email":"")+"&limit=200"),_f("announcements?select=*&order=created_at.desc&limit=50")]);
 posts=posts.map(parsePost);
 if(user){await ensureProfile();
 const[lk,bk,fl,nt,ms,rp,dr]=await Promise.all([
@@ -321,7 +321,7 @@ $("authCard").classList.toggle("hidden",!!user);
 $("userBox").innerHTML=user?`${esc(nameOf(user.email))} <button class="ghost small" data-act="logout">退出</button>`:"未登录";}
 function postCard(p,admin=false){const cs=comments.filter(c=>c.post_id===p.id),liked=likes.has(p.id),saved=bookmarks.has(p.id),following=follows.has(p.author_email);
 const media=p.media?(p.type==="video"||/\.(mp4|webm)(\?|$)/i.test(p.media)?`<video class="media" controls src="${esc(p.media)}"></video>`:`<img class="media" src="${esc(p.media)}" alt="">`):"";
-return`<article class="card post" id="post-${p.id}"><div class="meta"><span class="avatar">${esc(avatarOf(p.author_email))}</span><b>${esc(nameOf(p.author_email))}</b><span>${new Date(p.created_at).toLocaleString("zh-CN")}</span><span class="chip">${esc(p.board)}</span>${p.status!=="published"?'<span class="chip">已隐藏</span>':""}</div>
+return`<article class="card post" id="post-${p.id}"><div class="meta"><span class="avatar">${esc(avatarOf(p.author_email))}</span><b>${esc(p.author_name||nameOf(p.author_email))}</b><span>${new Date(p.created_at).toLocaleString("zh-CN")}</span><span class="chip">${esc(p.board)}</span>${p.status!=="published"?'<span class="chip">已隐藏</span>':""}</div>
 <h3>${esc(p.title)}</h3><p>${esc(p.body)}</p>${media}<div>${p.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}</div>
 <div class="meta" style="margin:10px 0">👁 ${p.views||0} · 💬 ${cs.length} · ↗ ${p.shares||0}</div>
 <div class="actions">
@@ -333,7 +333,7 @@ ${user&&p.author_email!==user.email?`<button data-act="follow" data-email="${esc
 <button data-act="report" data-id="${p.id}">举报</button>
 ${user&&(p.author_email===user.email||isAdmin())?`<button data-act="deletePost" data-id="${p.id}">删除</button>`:""}
 ${admin&&isAdmin()?`<button data-act="toggleHide" data-id="${p.id}">${p.status==="published"?"隐藏":"恢复"}</button>`:""}
-</div><div id="comments-${p.id}" class="hidden">${cs.map(c=>`<div class="comment"><b>${esc(nameOf(c.author_email))}</b> <span class="muted">${new Date(c.created_at).toLocaleString("zh-CN")}</span><div>${esc(c.content)}</div></div>`).join("")||'<p class="muted">暂无评论</p>'}
+</div><div id="comments-${p.id}" class="hidden">${cs.map(c=>`<div class="comment"><b>${esc(c.author_name||nameOf(c.author_email))}</b> <span class="muted">${new Date(c.created_at).toLocaleString("zh-CN")}</span><div>${esc(c.content)}</div></div>`).join("")||'<p class="muted">暂无评论</p>'}
 <div class="row"><input id="commentInput-${p.id}" placeholder="写评论…"><button class="primary fit" data-act="comment" data-id="${p.id}">发送</button></div></div></article>`}
 function filteredPosts(){let list=posts.filter(p=>p.status==="published"||isAdmin());
 if(board!=="全部")list=list.filter(p=>p.board===board);
@@ -432,6 +432,9 @@ await notify(chatWith,"message","收到一条私信",content);$("chatInput").val
 else if(act==="harborMatch")harborMatch();
 else if(act==="harborSend")harborSend();
 else if(act==="harborLeave")harborLeave();
+else if(act==="harborNext"){await harborLeave();harborMatch()}
+else if(act==="harborBlock"){if(!harborPartner)return toast("先匹配到人");try{await apiFetch("rpc/harbor_block","POST",{});toast("已拉黑，不会再配到对方")}catch(e){toast("拉黑失败")}harborRoom=null;harborPartner=null;harborWant=false;$("harborStatus").textContent="已拉黑对方。"}
+else if(act==="harborReport"){if(!harborPartner)return toast("先匹配到人");const r=prompt("举报原因","骚扰/广告");if(!r)return;try{await apiFetch("rpc/harbor_report","POST",{reason:r});toast("举报已提交")}catch(e){toast("举报失败")}}
 else if(act==="readAll"){await sb.from("notifications").update({is_read:true}).eq("user_email",user.email);loadAll()}
 else if(act==="report"){if(needLogin())return;const reason=prompt("举报原因","垃圾广告");if(!reason)return;const{error}=await sb.from("reports").insert({post_id:id,reporter_email:user.email,reason});toast(error?error.message:"举报已提交，管理员会处理")}
 else if(act==="deletePost"){if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="再点一次确认删除";toast("再点一次确认删除");return}const{error}=await sb.from("posts").delete().eq("id",id);toast(error?error.message:"已删除");loadAll()}
