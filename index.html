@@ -649,15 +649,15 @@ function bubble(text,mine){
  setTimeout(()=>d.classList.add("fade"),4300);setTimeout(()=>d.remove(),5100);
 }
 async function apiFetch(path,method="GET",body=null){const sess=JSON.parse(localStorage.getItem("loop-auth")||"{}");const tok=sess.access_token||window._loopSession?.access_token;const r=await fetch("https://zwwnoixrvdhgglhwxufs.supabase.co/rest/v1/"+path,{method,headers:{apikey:"sb_publishable_FVKdibg5LY8_39NxLeQBXg_xKtBRouL",Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:body?JSON.stringify(body):null});if(!r.ok)throw new Error((await r.text()).slice(0,100));const t=await r.text();return t?JSON.parse(t):null}
-let harborBeat=null,harborOnlineN=0;
+let harborBeat=null,harborOnlineN=0,harborWant=false;
 async function harborHeartbeat(){if(!user)return;try{const d=await apiFetch("rpc/harbor_heartbeat","POST",{});harborOnlineN=d.online||0;
  $("harborOnline").textContent=" 当前在线 "+harborOnlineN+" 人，等待匹配 "+(d.waiting||0)+" 人。";
- if(harborRoom&&!d.room){harborRoom=null;harborPartner=null;$("harborStatus").textContent="对方已离开或离线，匹配结束。可以重新匹配在线的人。";}
- else if(!harborRoom&&d.room){harborRoom=d.room;harborPartner=d.partner;harborLastId=Date.now();harborSeen.clear();
+ if(harborRoom&&!d.room){harborWant=false;harborRoom=null;harborPartner=null;$("harborStatus").textContent="对方已离开或离线，匹配结束。可以重新匹配在线的人。";}
+ else if(harborWant&&!harborRoom&&d.room){harborRoom=d.room;harborPartner=d.partner;harborLastId=Date.now();harborSeen.clear();
   $("harborStatus").textContent="匹配成功，和 "+nameOf(harborPartner)+" 一起看港湾吧";startHarborPoll();}
 }catch(e){}}
 function startHarborBeat(){if(harborBeat)return;harborHeartbeat();harborBeat=setInterval(()=>{if(view==="harbor")harborHeartbeat()},5000)}
-async function harborMatch(){if(!user)return toast("先登录再匹配");
+async function harborMatch(){if(!user)return toast("先登录再匹配");harborWant=true;
  await harborHeartbeat();
  if(harborOnlineN<2)return toast("现在没有其他在线的人，等有人在线再匹配");
  $("harborStatus").textContent="正在为你匹配在线的人…";
@@ -668,7 +668,7 @@ async function harborMatch(){if(!user)return toast("先登录再匹配");
  startHarborPoll();}
 function startHarborPoll(){if(harborPoll)return;harborPoll=setInterval(async()=>{
   if(!user||!harborRoom)return;
-  let data;try{data=await apiFetch("match_chat?select=*&room=eq."+harborRoom+"&created_at=gt."+new Date(harborLastId).toISOString()+"&order=id")}catch(e){data=[]}
+  let data;try{data=await apiFetch("rpc/harbor_messages","POST",{since:new Date(harborLastId).toISOString()})}catch(e){data=[]}
   (data||[]).forEach(m=>{if(harborSeen.has(m.id))return;harborSeen.add(m.id);harborLastId=Math.max(harborLastId,new Date(m.created_at).getTime());
    if(m.sender!==user.email){bubble(m.content,false);shiftMood();}});
  },2000);}
@@ -677,10 +677,10 @@ async function harborSend(){
  if(!harborRoom)return toast("先点开始匹配");
  if(BANNED.some(w=>v.includes(w)))return toast("包含违规词");
  $("harborInput").value="";bubble(v,true);shiftMood();
- try{await apiFetch("match_chat","POST",{room:harborRoom,sender:user.email,content:v.slice(0,300)})}catch(e){toast("发送失败："+e.message)}
+ try{await apiFetch("rpc/harbor_send","POST",{content:v.slice(0,300)})}catch(e){toast("发送失败：对方可能已离线，重新匹配试试");harborHeartbeat()}
 }
 async function harborLeave(){
- clearInterval(harborPoll);harborPoll=null;harborRoom=null;harborPartner=null;
+ clearInterval(harborPoll);harborPoll=null;harborWant=false;harborRoom=null;harborPartner=null;
  if(user)try{await apiFetch("rpc/leave_match_v2","POST",{})}catch(e){}
  $("harborStatus").textContent="已离开匹配，港湾还在。";
 }
